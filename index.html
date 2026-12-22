@@ -1,0 +1,1771 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>風之谷的魔法摸彩機 🍃</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@400;700;900&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            valley: { green: '#3D7355', lightgreen: '#7BA880', leaf: '#D4E6D7', sky: '#6BAAD1', softsky: '#E8F3F7', sand: '#F7F4EB', ochre: '#D49E35', coral: '#DC6850', wood: '#5C3F28', box: '#4A2E1B' }
+          },
+          fontFamily: { maru: ['"Zen Maru Gothic"', 'sans-serif'] }
+        }
+      }
+    }
+  </script>
+  <style>
+    body { font-family: 'Zen Maru Gothic', sans-serif; background-color: #F2F7F4; background-image: radial-gradient(#CFE1D6 1.3px, transparent 1.3px); background-size: 24px 24px; font-size: 14px; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .box-shake { animation: boxShaking 0.45s infinite ease-in-out; }
+    @keyframes boxShaking {
+      0% { transform: translate(0, 0) rotate(0deg); }
+      20% { transform: translate(-5px, 2px) rotate(-2deg); }
+      40% { transform: translate(5px, -2px) rotate(2deg); }
+      60% { transform: translate(-4px, -1px) rotate(-1.5deg); }
+      80% { transform: translate(4px, 1px) rotate(1.5deg); }
+      100% { transform: translate(0, 0) rotate(0deg); }
+    }
+    .ticket-pull-out { animation: pullUpTicket 1.25s cubic-bezier(0.18, 0.9, 0.25, 1.2) forwards; }
+    @keyframes pullUpTicket {
+      0% { transform: translate(-50%, 40px) scale(0.3) rotate(0deg); opacity: 0; }
+      35% { transform: translate(-50%, -70px) scale(0.9) rotate(-6deg); opacity: 1; }
+      70% { transform: translate(-50%, -180px) scale(1.4) rotate(4deg); opacity: 1; box-shadow: 0 30px 45px rgba(0,0,0,0.35); }
+      100% { transform: translate(-50%, -230px) scale(1.75) rotate(0deg); opacity: 1; }
+    }
+    @keyframes gentleFloat { 0%, 100% { transform: translateY(0) rotate(0deg); } 50% { transform: translateY(-5px) rotate(2deg); } }
+    .floating-ticket { animation: gentleFloat 2.6s ease-in-out infinite alternate; }
+  </style>
+</head>
+<body class="text-stone-700 min-h-screen flex flex-col justify-between">
+
+  <!-- 頂部導航列 -->
+  <header class="bg-valley-green text-white shadow-md sticky top-0 z-40">
+    <div class="max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5">
+        <span class="text-3xl">🍃</span>
+        <div>
+          <h1 class="text-xl sm:text-2xl font-black tracking-wider">風之谷的魔法摸彩機</h1>
+          <p class="text-xs text-valley-leaf font-bold">GitHub Pages 穩定託管・全班連線抽獎・每生每日限額</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 sm:gap-2.5 flex-nowrap overflow-x-auto no-scrollbar">
+        <button onclick="openStudentModal()" class="bg-white/20 hover:bg-white/30 text-white font-bold px-3 py-1.5 rounded-xl text-xs sm:text-sm transition border border-white/30 flex items-center gap-1.5 whitespace-nowrap shadow-xs">
+          <span>👥</span> 學生名冊
+        </button>
+
+        <button onclick="openSettingsModal()" class="bg-amber-400 hover:bg-amber-500 text-stone-900 font-black px-3.5 py-1.5 rounded-xl text-xs sm:text-sm transition border border-amber-300 flex items-center gap-1.5 whitespace-nowrap shadow-md active:scale-95">
+          <span>⚙️</span> 系統設定中心
+        </button>
+
+        <span id="syncStatusBadge" class="inline-flex items-center px-3 py-1.5 rounded-full text-xs sm:text-sm font-bold bg-amber-500 text-white shadow whitespace-nowrap">
+          ● 連線中...
+        </span>
+      </div>
+    </div>
+
+    <!-- 4 大分頁選單 -->
+    <nav class="max-w-6xl mx-auto px-4 flex gap-2 sm:gap-4 overflow-x-auto no-scrollbar text-sm sm:text-base border-t border-valley-lightgreen/30">
+      <button onclick="switchTab('drawTab')" id="tabBtn-drawTab" class="py-2.5 px-3 sm:px-4 font-black border-b-4 border-white text-white flex items-center gap-1.5 whitespace-nowrap">
+        🏮 摸彩大廳
+      </button>
+      <button onclick="switchTab('recordsTab')" id="tabBtn-recordsTab" class="py-2.5 px-3 sm:px-4 font-black border-b-4 border-transparent text-valley-leaf hover:text-white flex items-center gap-1.5 whitespace-nowrap">
+        📜 學生獲獎紀錄簿
+      </button>
+      <button onclick="switchTab('manageTab')" id="tabBtn-manageTab" class="py-2.5 px-3 sm:px-4 font-black border-b-4 border-transparent text-valley-leaf hover:text-white flex items-center gap-1.5 whitespace-nowrap">
+        🎁 摸彩券管理與投入
+      </button>
+      <button onclick="switchTab('oddsTab')" id="tabBtn-oddsTab" class="py-2.5 px-3 sm:px-4 font-black border-b-4 border-transparent text-valley-leaf hover:text-white flex items-center gap-1.5 whitespace-nowrap">
+        📊 即時機率看台
+      </button>
+    </nav>
+  </header>
+
+  <!-- 主內容區 -->
+  <main class="max-w-6xl mx-auto w-full p-4 sm:p-6 flex-1">
+
+    <!-- 頁籤 1: 摸彩大廳 -->
+    <section id="drawTab" class="space-y-6">
+      <div class="bg-white rounded-3xl shadow-sm border border-stone-200 p-4 sm:p-5">
+        <div class="flex flex-col xl:flex-row justify-between items-start xl:items-center gap-4">
+          <div class="flex items-center gap-3 w-full xl:w-auto flex-nowrap overflow-x-auto no-scrollbar pb-1 xl:pb-0">
+            <span class="text-stone-700 font-black text-sm sm:text-base whitespace-nowrap">🎯 抽獎學生：</span>
+            <select id="studentSelect" onchange="handleStudentChange()" class="bg-valley-softsky border border-valley-sky text-stone-800 font-black text-sm sm:text-base rounded-2xl px-3.5 py-2 focus:ring-2 focus:ring-valley-green focus:outline-none min-w-[160px] sm:min-w-[200px] shadow-xs"></select>
+
+            <div id="todayLimitTag" class="px-3.5 py-2 rounded-2xl text-xs sm:text-sm font-bold bg-emerald-100 text-emerald-800 border border-emerald-200 flex items-center gap-1.5 whitespace-nowrap">
+              <span>📅 今日已抽：</span>
+              <span id="todayCountSpan" class="text-sm sm:text-base font-black">0 / 10 次</span>
+              <span id="remainCountSpan" class="text-stone-600 font-bold">(剩餘 10 次)</span>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-2 sm:gap-2.5 w-full xl:w-auto flex-nowrap overflow-x-auto no-scrollbar py-1">
+            <button onclick="undoLastDraw()" class="bg-amber-100 hover:bg-amber-200 text-amber-900 font-black px-3.5 py-2 rounded-2xl text-xs sm:text-sm transition border border-amber-300 shadow-xs flex items-center gap-1.5 whitespace-nowrap active:scale-95">
+              ↩️ 取消前次抽獎
+            </button>
+            <button onclick="openSettingsModalTab('student')" class="bg-teal-100 hover:bg-teal-200 text-teal-900 font-black px-3.5 py-2 rounded-2xl text-xs sm:text-sm transition border border-teal-300 shadow-xs flex items-center gap-1.5 whitespace-nowrap active:scale-95">
+              🔄 重置個別次數
+            </button>
+            <button onclick="openSettingsModalTab('backup')" class="bg-sky-100 hover:bg-sky-200 text-sky-900 font-black px-3.5 py-2 rounded-2xl text-xs sm:text-sm transition border border-sky-300 shadow-xs flex items-center gap-1.5 whitespace-nowrap active:scale-95">
+              💾 備份與還原
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 摸彩機展示區：佔橫幅 2/3 以上 (max-w-4xl) -->
+      <div class="bg-gradient-to-b from-emerald-50 via-teal-50 to-stone-100 rounded-3xl p-6 sm:p-10 border-2 border-emerald-200 text-center relative overflow-hidden shadow-inner">
+        <div class="inline-flex items-center gap-3 bg-white/95 backdrop-blur px-7 py-2.5 rounded-full border border-stone-200 shadow-sm mb-6">
+          <span class="text-stone-700 font-black text-sm sm:text-base">摸彩箱剩餘券數：</span>
+          <span id="totalTicketsCount" class="text-3xl sm:text-4xl font-black text-valley-green">0</span>
+          <span class="text-stone-500 font-bold text-sm">張</span>
+        </div>
+
+        <div class="w-full max-w-4xl mx-auto my-3 relative">
+          <div id="flyingTicketSlip" class="hidden absolute top-4 left-1/2 -translate-x-1/2 z-30 pointer-events-none">
+            <div class="w-60 bg-gradient-to-br from-amber-200 via-yellow-100 to-amber-300 border-2 border-amber-600 rounded-2xl p-4 shadow-2xl text-center transform -rotate-2">
+              <div class="text-4xl">🎟️</div>
+              <div class="text-sm font-black text-amber-900 tracking-wider mt-1">風之谷幸運摸彩券</div>
+              <div class="w-full border-b-2 border-dashed border-amber-500 my-2"></div>
+              <div class="text-base font-black text-emerald-800">✨ 抽出中... ✨</div>
+            </div>
+          </div>
+
+          <div id="raffleBoxElement" class="w-full bg-gradient-to-br from-amber-800 via-amber-900 to-amber-950 text-amber-100 p-8 sm:p-12 rounded-3xl border-4 border-amber-600/70 shadow-2xl relative transition-all duration-300">
+            <div class="w-72 sm:w-96 h-7 bg-stone-950 rounded-full mx-auto mb-6 border-2 border-amber-600/70 shadow-inner flex items-center justify-center">
+              <span class="text-xs sm:text-sm text-amber-300 font-black tracking-widest uppercase">✦ 摸彩券抽取口 ✦</span>
+            </div>
+
+            <div class="w-11/12 max-w-2xl h-40 sm:h-48 mx-auto bg-stone-900/75 rounded-2xl border-2 border-amber-500/50 p-4 overflow-hidden relative shadow-inner flex flex-col justify-between">
+              <div class="flex justify-between items-center px-2 text-xs sm:text-sm text-amber-300 font-bold">
+                <span>🔍 摸彩箱內部透明觀景窗</span>
+                <span id="windowTicketCountText">0 張彩券搖曳中</span>
+              </div>
+              
+              <div id="boxInternalTickets" class="flex flex-wrap justify-center gap-3 sm:gap-4 items-center flex-1 overflow-hidden floating-ticket py-2">
+                <span class="text-3xl select-none">🎟️</span>
+                <span class="text-3xl select-none">🎫</span>
+                <span class="text-2xl select-none">📜</span>
+                <span class="text-3xl select-none">🎟️</span>
+                <span class="text-2xl select-none">🎫</span>
+                <span class="text-3xl select-none">📜</span>
+                <span class="text-3xl select-none">🎟️</span>
+                <span class="text-2xl select-none">🎫</span>
+              </div>
+              <div class="text-xs text-amber-300/60 font-bold text-center tracking-wider">風之指引・幸運匯聚</div>
+            </div>
+
+            <h3 class="text-2xl sm:text-3xl font-black text-amber-200 tracking-wider mt-7">風之谷・魔法大摸彩箱</h3>
+            <p id="boxSubtext" class="text-sm sm:text-base text-amber-300 font-bold mt-1.5">選定學生後，點選下方按鈕抽出幸運券！</p>
+          </div>
+        </div>
+
+        <div class="mt-8 flex flex-col items-center gap-2">
+          <button id="drawBtn" onclick="performDraw()" class="group relative inline-flex items-center gap-3 bg-gradient-to-r from-valley-green to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white font-black text-xl sm:text-2xl px-14 py-4 sm:py-5 rounded-2xl shadow-xl transition-all duration-200 hover:scale-105 active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed">
+            <span class="text-3xl group-hover:rotate-12 transition-transform">✨</span>
+            <span id="drawBtnText">抽取幸運摸彩券</span>
+          </button>
+          <span id="drawBtnWarning" class="text-sm text-rose-600 font-black hidden">⚠️ 此學生今天已達到抽獎上限囉！</span>
+        </div>
+      </div>
+
+      <div id="lastDrawResultCard" class="hidden bg-white border-2 border-valley-sky rounded-2xl p-4 sm:p-5 shadow-sm flex items-center justify-between gap-4">
+        <div class="flex items-center gap-4">
+          <div class="text-4xl bg-sky-50 p-3 rounded-2xl border border-sky-200">🎉</div>
+          <div>
+            <span class="text-xs sm:text-sm font-bold text-sky-700">剛剛抽出</span>
+            <h4 id="lastDrawTitle" class="text-base sm:text-lg font-black text-stone-800">王小明 抽中：一折優惠券</h4>
+            <p id="lastDrawCategory" class="text-xs sm:text-sm text-stone-500 font-bold">分類：純折扣券</p>
+          </div>
+        </div>
+        <button onclick="undoLastDraw()" class="text-xs sm:text-sm bg-amber-50 hover:bg-amber-100 text-amber-900 font-black px-4 py-2.5 rounded-xl border border-amber-300 transition whitespace-nowrap">
+          收回重抽
+        </button>
+      </div>
+    </section>
+
+    <!-- 頁籤 2: 學生獲獎紀錄簿 -->
+    <section id="recordsTab" class="hidden space-y-6">
+      <div class="bg-white rounded-3xl shadow-sm border border-stone-200 p-6">
+        <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
+          <div>
+            <h2 class="text-xl sm:text-2xl font-black text-stone-800 flex items-center gap-2">
+              <span>📜</span> 全班學生獲獎名冊
+            </h2>
+            <p class="text-xs sm:text-sm text-stone-500 font-bold mt-1">清晰檢視每位同學今日抽中與歷史累積摸彩券</p>
+          </div>
+          <div class="flex items-center gap-2 w-full sm:w-auto">
+            <input type="text" id="recordFilterInput" oninput="renderStudentsGrid()" placeholder="🔍 搜尋學生姓名或獎項..." class="border border-stone-300 rounded-xl px-4 py-2 text-sm sm:text-base w-full sm:w-64 focus:outline-none focus:ring-2 focus:ring-valley-green">
+            <button onclick="exportRecordsToCSV()" class="bg-stone-100 hover:bg-stone-200 text-stone-700 text-xs sm:text-sm font-black px-4 py-2.5 rounded-xl border border-stone-300 whitespace-nowrap shadow-xs">
+              📥 匯出 CSV
+            </button>
+          </div>
+        </div>
+        <div id="studentsGrid" class="grid grid-cols-1 md:grid-cols-2 gap-5"></div>
+      </div>
+    </section>
+
+    <!-- 頁籤 3: 摸彩券管理與投入 -->
+    <section id="manageTab" class="space-y-6 hidden">
+      <div class="bg-gradient-to-r from-teal-50 to-emerald-50 border border-teal-200 rounded-3xl p-5 sm:p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 shadow-sm">
+        <div>
+          <h3 class="font-black text-teal-900 text-base sm:text-lg flex items-center gap-2">
+            <span>✨</span> 載入預設 8 大類題目與折扣券庫
+          </h3>
+          <p class="text-xs sm:text-sm text-teal-700 font-bold mt-1">純折扣、成數、作業減半/免睡、社會歷史與數學解謎題等共 70+ 種題庫！</p>
+        </div>
+        <button onclick="loadPresetPrizes()" class="bg-valley-green hover:bg-emerald-700 text-white font-black px-6 py-3 rounded-2xl text-sm sm:text-base shadow-md transition whitespace-nowrap">
+          🚀 一鍵投入預設獎品庫 (每種各 1 張)
+        </button>
+      </div>
+
+      <div class="bg-white rounded-3xl shadow-sm border border-stone-200 p-6">
+        <h3 class="text-base sm:text-lg font-black text-stone-800 mb-4 flex items-center gap-2">
+          <span>➕</span> 手動投入新摸彩券至摸彩箱（支援 Gemini AI 自動解析答案）
+        </h3>
+        
+        <form onsubmit="handleAddNewPrize(event)" class="space-y-3.5">
+          <div class="grid grid-cols-1 sm:grid-cols-12 gap-3.5 items-end">
+            <div class="sm:col-span-4">
+              <label class="block text-xs sm:text-sm font-bold text-stone-600 mb-1">獎券類別</label>
+              <select id="newPrizeCategory" class="w-full border border-stone-300 rounded-xl px-3 py-2 text-sm sm:text-base focus:ring-2 focus:ring-valley-green focus:outline-none">
+                <option value="純折扣券（折數）">1. 純折扣券（折數）</option>
+                <option value="英文百分比折扣券（% off）">2. 英文百分比折扣券（% off）</option>
+                <option value="成數折扣券">3. 成數折扣券</option>
+                <option value="組合、預付與分享優惠券">4. 組合、預付與分享優惠券</option>
+                <option value="條件、時段與指定品項優惠券">5. 條件、時段與指定品項優惠券</option>
+                <option value="特殊功能與加碼券">6. 特殊功能與加碼券</option>
+                <option value="知識解謎題目券（社會/歷史/國語）">7. 知識解謎題目券（社會/歷史/國語）</option>
+                <option value="知識解謎題目券（數學）">8. 知識解謎題目券（數學）</option>
+                <option value="自訂特殊獎券">9. 自訂特殊獎券</option>
+              </select>
+            </div>
+
+            <div class="sm:col-span-6">
+              <label class="block text-xs sm:text-sm font-bold text-stone-600 mb-1">摸彩券獎品內容 / 解謎題目</label>
+              <input type="text" id="newPrizeName" required placeholder="例：長方體邊長為 3、4、5 時，表面積是□？享□折" class="w-full border border-stone-300 rounded-xl px-3 py-2 text-sm sm:text-base focus:ring-2 focus:ring-valley-green focus:outline-none">
+            </div>
+
+            <div class="sm:col-span-2">
+              <label class="block text-xs sm:text-sm font-bold text-stone-600 mb-1">投入張數</label>
+              <input type="number" id="newPrizeCount" required min="1" max="100" value="5" class="w-full border border-stone-300 rounded-xl px-3 py-2 text-sm sm:text-base focus:ring-2 focus:ring-valley-green focus:outline-none">
+            </div>
+          </div>
+
+          <div class="bg-emerald-50/60 border border-emerald-200 rounded-2xl p-3.5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+            <div class="flex-1 w-full">
+              <label class="block text-xs sm:text-sm font-black text-emerald-950 mb-1">
+                💡 參考答案與解析（可點右側按鈕讓後端 AI 自動算出填入）：
+              </label>
+              <input type="text" id="newPrizeAnswer" placeholder="答案與解析將顯示於此（留空或手打皆可）" class="w-full border border-emerald-300 rounded-xl px-3 py-1.5 text-xs sm:text-sm bg-white focus:outline-none focus:ring-2 focus:ring-valley-green">
+            </div>
+
+            <div class="flex items-center gap-2 pt-2 sm:pt-4 self-end sm:self-auto">
+              <button type="button" onclick="autoSolveWithAi()" id="btnAutoSolveAi" class="bg-gradient-to-r from-teal-600 to-emerald-600 hover:from-teal-700 hover:to-emerald-700 text-white font-black px-4 py-2 rounded-xl text-xs sm:text-sm shadow-md transition flex items-center gap-1.5 whitespace-nowrap active:scale-95">
+                <span>✨</span> 請 AI 自動解題
+              </button>
+              <button type="submit" class="bg-valley-green hover:bg-emerald-700 text-white font-black px-5 py-2 rounded-xl text-xs sm:text-sm shadow-md transition whitespace-nowrap active:scale-95">
+                📥 投入彩箱
+              </button>
+            </div>
+          </div>
+        </form>
+      </div>
+
+      <div class="bg-white rounded-3xl shadow-sm border border-stone-200 p-6">
+        <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 mb-4">
+          <div class="flex items-center gap-2">
+            <h3 class="font-black text-stone-800 text-base sm:text-lg">📦 箱內摸彩券列表與即時修改</h3>
+            <span id="manageTotalTypesBadge" class="text-xs sm:text-sm bg-stone-100 text-stone-700 font-bold px-3 py-1 rounded-full">共 0 種</span>
+          </div>
+          <div class="flex items-center gap-1.5 text-xs sm:text-sm flex-nowrap overflow-x-auto no-scrollbar">
+            <span class="text-stone-500 font-bold whitespace-nowrap">排序方式：</span>
+            <button onclick="setSortMode('countDesc')" id="sortBtn-countDesc" class="px-3 py-1.5 rounded-xl border font-black transition bg-emerald-100 border-emerald-400 text-emerald-900 whitespace-nowrap">數量由多到少 ⬇️</button>
+            <button onclick="setSortMode('countAsc')" id="sortBtn-countAsc" class="px-3 py-1.5 rounded-xl border font-bold transition bg-stone-50 border-stone-300 text-stone-600 hover:bg-stone-100 whitespace-nowrap">數量由少到多 ⬆️</button>
+            <button onclick="setSortMode('category')" id="sortBtn-category" class="px-3 py-1.5 rounded-xl border font-bold transition bg-stone-50 border-stone-300 text-stone-600 hover:bg-stone-100 whitespace-nowrap">依類別 📑</button>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-sm sm:text-base">
+            <thead class="bg-stone-50 border-b border-stone-200 text-stone-600 text-xs sm:text-sm">
+              <tr>
+                <th class="py-3 px-3">類別</th>
+                <th class="py-3 px-3">摸彩券內容</th>
+                <th class="py-3 px-3 w-36 text-center">箱內剩餘張數</th>
+                <th class="py-3 px-3 w-28 text-center">操作</th>
+              </tr>
+            </thead>
+            <tbody id="prizesTableBody" class="divide-y divide-stone-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 頁籤 4: 即時機率看台 -->
+    <section id="oddsTab" class="space-y-6 hidden">
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div class="bg-white p-5 rounded-3xl border border-stone-200 shadow-sm">
+          <span class="text-xs sm:text-sm font-bold text-stone-500">摸彩箱總剩餘券數</span>
+          <div class="text-3xl sm:text-4xl font-black text-emerald-600 mt-1" id="oddsTotalCount">0</div>
+        </div>
+        <div class="bg-white p-5 rounded-3xl border border-stone-200 shadow-sm">
+          <span class="text-xs sm:text-sm font-bold text-stone-500">獎券種類多樣性</span>
+          <div class="text-3xl sm:text-4xl font-black text-valley-sky mt-1" id="oddsUniqueCount">0 種</div>
+        </div>
+        <div class="bg-white p-5 rounded-3xl border border-stone-200 shadow-sm">
+          <span class="text-xs sm:text-sm font-bold text-stone-500">歷史抽出總張數</span>
+          <div class="text-3xl sm:text-4xl font-black text-amber-600 mt-1" id="oddsDrawnCount">0 張</div>
+        </div>
+      </div>
+
+      <div class="bg-white p-6 rounded-3xl border border-stone-200 shadow-sm">
+        <h3 class="font-black text-stone-800 text-base sm:text-lg mb-4 flex items-center gap-2"><span>📈</span> 各大類別即時中獎機率分佈</h3>
+        <div id="categoryOddsList" class="space-y-3.5"></div>
+      </div>
+
+      <div class="bg-white p-6 rounded-3xl border border-stone-200 shadow-sm">
+        <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 mb-4">
+          <h3 class="font-black text-stone-800 text-base sm:text-lg flex items-center gap-2"><span>🎯</span> 每種獎券個別即時機率表</h3>
+          <div class="flex items-center gap-1.5 text-xs sm:text-sm flex-nowrap overflow-x-auto no-scrollbar">
+            <span class="text-stone-500 font-bold whitespace-nowrap">機率排序：</span>
+            <button onclick="setOddsSortMode('oddsDesc')" id="oddsSortBtn-oddsDesc" class="px-3 py-1.5 rounded-xl border font-black transition bg-emerald-100 border-emerald-400 text-emerald-900 whitespace-nowrap">機率高至低 ⬇️</button>
+            <button onclick="setOddsSortMode('oddsAsc')" id="oddsSortBtn-oddsAsc" class="px-3 py-1.5 rounded-xl border font-bold transition bg-stone-50 border-stone-300 text-stone-600 hover:bg-stone-100 whitespace-nowrap">機率低至高 ⬆️</button>
+            <button onclick="setOddsSortMode('category')" id="oddsSortBtn-category" class="px-3 py-1.5 rounded-xl border font-bold transition bg-stone-50 border-stone-300 text-stone-600 hover:bg-stone-100 whitespace-nowrap">依類別分組 📑</button>
+          </div>
+        </div>
+        <div class="overflow-x-auto max-h-96">
+          <table class="w-full text-left text-sm sm:text-base">
+            <thead class="bg-stone-50 sticky top-0 border-b border-stone-200 text-stone-600 text-xs sm:text-sm">
+              <tr>
+                <th class="py-2.5 px-3">類別</th>
+                <th class="py-2.5 px-3">獎品 / 題目名稱</th>
+                <th class="py-2.5 px-3 text-center">剩餘張數</th>
+                <th class="py-2.5 px-3 text-center">即時抽中機率</th>
+              </tr>
+            </thead>
+            <tbody id="detailedOddsTableBody" class="divide-y divide-stone-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="bg-white border-t border-stone-200 py-3 text-center text-xs text-stone-500 font-bold">
+    🍃 風之谷班級摸彩機 ｜ 每日定時 23:00 自動備份保護
+  </footer>
+
+  <!-- 系統設定中心 (已移除 API Key 輸入欄位，由後端完全託管) -->
+  <div id="settingsModal" class="fixed inset-0 bg-stone-900/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-3 sm:p-5">
+    <div class="bg-white rounded-3xl max-w-3xl w-full p-6 sm:p-7 shadow-2xl max-h-[92vh] flex flex-col">
+      <div class="flex justify-between items-center pb-3.5 border-b border-stone-200 mb-4">
+        <div class="flex items-center gap-2.5">
+          <span class="text-2xl">⚙️</span>
+          <div>
+            <h3 class="text-lg sm:text-xl font-black text-stone-800">風之谷摸彩機・系統設定中心</h3>
+            <p class="text-xs text-stone-500 font-bold">學生個別次數重置、紀錄清空、動畫音效與備份還原</p>
+          </div>
+        </div>
+        <button onclick="closeSettingsModal()" class="text-stone-400 hover:text-stone-600 font-black text-2xl px-2">✕</button>
+      </div>
+
+      <div class="flex gap-2 border-b border-stone-200 pb-2 mb-4 text-xs sm:text-sm font-bold flex-nowrap overflow-x-auto no-scrollbar">
+        <button onclick="switchSettingsTab('student')" id="btnSettingTab-student" class="px-4 py-2 rounded-xl bg-valley-green text-white whitespace-nowrap">👤 學生次數管理</button>
+        <button onclick="switchSettingsTab('experience')" id="btnSettingTab-experience" class="px-4 py-2 rounded-xl bg-stone-100 text-stone-600 hover:bg-stone-200 whitespace-nowrap">🎮 動畫與音效</button>
+        <button onclick="switchSettingsTab('backup')" id="btnSettingTab-backup" class="px-4 py-2 rounded-xl bg-stone-100 text-stone-600 hover:bg-stone-200 whitespace-nowrap">💾 備份還原</button>
+      </div>
+
+      <!-- 區塊 A: 學生次數管理 -->
+      <div id="settingsTab-student" class="flex-1 overflow-y-auto space-y-5 pr-2">
+        <div class="bg-stone-50 border-2 border-stone-200 rounded-2xl p-4 sm:p-5 space-y-3">
+          <h4 class="font-black text-stone-800 text-sm sm:text-base flex items-center gap-2"><span>🎯</span> 單一同學抽獎次數與得獎紀錄管理</h4>
+          <div class="flex flex-col sm:flex-row items-start sm:items-center gap-3">
+            <span class="text-xs sm:text-sm font-bold text-stone-600 whitespace-nowrap">選擇目標學生：</span>
+            <select id="settingsStudentSelect" onchange="updateSettingsStudentInfo()" class="bg-white border border-stone-300 text-stone-800 font-black text-sm rounded-xl px-3 py-1.5 focus:ring-2 focus:ring-valley-green focus:outline-none w-full sm:w-60"></select>
+          </div>
+
+          <div id="settingsStudentStatusBox" class="bg-white rounded-xl p-3 border border-stone-200 text-xs sm:text-sm space-y-1">
+            <div class="flex justify-between font-bold">
+              <span>今日已抽次數：<span id="setStuTodayCount" class="text-valley-green font-black">0</span> 次</span>
+              <span>累計獲得獎券：<span id="setStuTotalCount" class="text-amber-700 font-black">0</span> 張</span>
+            </div>
+            <p class="text-stone-400 text-xs">（今日額度以日曆天計算，午夜 00:00 自動歸零）</p>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-2">
+            <button onclick="resetSingleStudentTodayCount()" class="bg-teal-50 hover:bg-teal-100 text-teal-800 font-black border border-teal-300 px-3 py-2.5 rounded-xl text-xs sm:text-sm transition flex items-center justify-center gap-1.5 active:scale-95 shadow-2xs"><span>🔄</span> 重置今日次數 (歸零)</button>
+            <button onclick="addBonusDrawToSingleStudent()" class="bg-amber-50 hover:bg-amber-100 text-amber-800 font-black border border-amber-300 px-3 py-2.5 rounded-xl text-xs sm:text-sm transition flex items-center justify-center gap-1.5 active:scale-95 shadow-2xs"><span>➕</span> 獎勵額外 +2 次機會</button>
+            <button onclick="clearSingleStudentRecords()" class="bg-rose-50 hover:bg-rose-100 text-rose-800 font-black border border-rose-300 px-3 py-2.5 rounded-xl text-xs sm:text-sm transition flex items-center justify-center gap-1.5 active:scale-95 shadow-2xs"><span>🗑️</span> 清空該生所有得獎紀錄</button>
+          </div>
+        </div>
+
+        <div class="bg-stone-50 border-2 border-stone-200 rounded-2xl p-4 sm:p-5 space-y-3">
+          <h4 class="font-black text-stone-800 text-sm sm:text-base flex items-center gap-2"><span>📢</span> 全班抽獎額度與全班一鍵回滿</h4>
+          <div class="flex flex-wrap items-center justify-between gap-3 bg-white p-3.5 rounded-xl border border-stone-200">
+            <div>
+              <span class="text-xs sm:text-sm font-bold text-stone-700 block">全班每日每生抽取上限設定：</span>
+              <span class="text-xs text-stone-400">目前設定每人每天最多可抽 <span id="setGlobalDailyLimitText" class="font-black text-stone-700">10</span> 張</span>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <input type="number" id="settingsDailyLimitInput" min="1" max="100" value="10" class="w-16 border border-stone-300 rounded-xl px-2 py-1 text-center font-black text-sm">
+              <button onclick="saveGlobalDailyLimitFromSettings()" class="bg-valley-green text-white text-xs font-bold px-3 py-1.5 rounded-xl hover:bg-emerald-700">儲存</button>
+            </div>
+          </div>
+          <div class="flex justify-between items-center bg-white p-3.5 rounded-xl border border-stone-200">
+            <div>
+              <span class="text-xs sm:text-sm font-bold text-stone-700 block">全班今日抽獎次數一鍵歸零：</span>
+              <span class="text-xs text-stone-400">活動時讓全班額度瞬間全部回滿！</span>
+            </div>
+            <button onclick="resetAllStudentsTodayCount()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-black px-4 py-2 rounded-xl text-xs sm:text-sm shadow whitespace-nowrap active:scale-95">⚡ 全班今日次數回滿</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 區塊 B: 動畫與音效 -->
+      <div id="settingsTab-experience" class="hidden flex-1 overflow-y-auto space-y-4 pr-2">
+        <div class="flex justify-between items-center bg-stone-50 p-4 rounded-2xl border border-stone-200">
+          <div>
+            <div class="font-black text-sm sm:text-base text-stone-800 flex items-center gap-2"><span id="soundIconSpan">🔊</span> 摸彩音效效果</div>
+            <p class="text-xs text-stone-500 font-bold mt-0.5">關閉後抽獎與開獎將保持完全靜音</p>
+          </div>
+          <button onclick="toggleSoundSetting()" id="btnToggleSound" class="px-5 py-2 rounded-xl font-black text-xs sm:text-sm transition bg-emerald-600 text-white shadow-xs">開啟中 (ON)</button>
+        </div>
+
+        <div class="flex justify-between items-center bg-stone-50 p-4 rounded-2xl border border-stone-200">
+          <div>
+            <div class="font-black text-sm sm:text-base text-stone-800 flex items-center gap-2"><span>⚡</span> 抽獎動畫演出模式</div>
+            <p class="text-xs text-stone-500 font-bold mt-0.5">極速模式將跳過搖箱與升空，秒點秒開獎</p>
+          </div>
+          <button onclick="toggleSpeedMode()" id="btnToggleSpeed" class="px-5 py-2 rounded-xl font-black text-xs sm:text-sm transition bg-stone-200 text-stone-700">風之谷沉浸模式 🍃</button>
+        </div>
+
+        <div class="flex justify-between items-center bg-stone-50 p-4 rounded-2xl border border-stone-200">
+          <div>
+            <div class="font-black text-sm sm:text-base text-stone-800 flex items-center gap-2"><span>💡</span> 抽中解謎券時顯示「查看參考解答」</div>
+            <p class="text-xs text-stone-500 font-bold mt-0.5">抽中謎題時，中獎彈窗會提供摺疊按鈕快速查驗答案</p>
+          </div>
+          <button onclick="toggleAnswerHint()" id="btnToggleAnswerHint" class="px-5 py-2 rounded-xl font-black text-xs sm:text-sm transition bg-emerald-600 text-white shadow-xs">顯示解答提示 (ON)</button>
+        </div>
+      </div>
+
+      <!-- 區塊 C: 備份還原與重設 -->
+      <div id="settingsTab-backup" class="hidden flex-1 overflow-y-auto space-y-4 pr-2">
+        <div class="bg-stone-50 p-4 rounded-2xl border border-stone-200 space-y-3">
+          <div class="flex justify-between items-center">
+            <div>
+              <h4 class="font-black text-sm sm:text-base text-stone-800 flex items-center gap-2"><span>💾</span> 立即手動備份目前狀態</h4>
+              <p class="text-xs text-stone-500 font-bold">為摸彩券庫存與學生獲獎資料拍照存檔</p>
+            </div>
+            <button onclick="manualBackup()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-black px-4 py-2 rounded-xl text-xs sm:text-sm shadow transition">＋ 立即建立備份</button>
+          </div>
+        </div>
+
+        <div class="bg-stone-50 p-4 rounded-2xl border border-stone-200 space-y-3">
+          <h4 class="font-black text-sm sm:text-base text-stone-800 flex items-center gap-2"><span>🔄</span> 歷史時間點還原清單（含每晚 23:00 自動備份）</h4>
+          <div id="settingsBackupList" class="space-y-2 max-h-48 overflow-y-auto pr-1"></div>
+        </div>
+
+        <div class="bg-rose-50 border border-rose-200 p-4 rounded-2xl space-y-2">
+          <h4 class="font-black text-xs sm:text-sm text-rose-800 flex items-center gap-1.5"><span>⚠️</span> 危險維護區</h4>
+          <div class="flex flex-wrap gap-2">
+            <button onclick="clearBoxConfirm()" class="bg-white hover:bg-rose-100 text-rose-700 font-bold border border-rose-300 px-3.5 py-1.5 rounded-xl text-xs transition">清空摸彩箱所有摸彩券</button>
+            <button onclick="resetFactoryConfirm()" class="bg-rose-600 hover:bg-rose-700 text-white font-black px-3.5 py-1.5 rounded-xl text-xs transition shadow-xs">摸彩機出廠重設 (回歸 70+ 種題庫)</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="mt-4 pt-3.5 border-t border-stone-200 flex justify-end">
+        <button onclick="closeSettingsModal()" class="bg-valley-green hover:bg-emerald-700 text-white text-xs sm:text-sm font-black px-6 py-2.5 rounded-xl shadow transition">完成設定並關閉</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 學生名冊管理彈窗 -->
+  <div id="studentModal" class="fixed inset-0 bg-stone-900/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-2xl w-full p-6 shadow-2xl max-h-[90vh] flex flex-col">
+      <div class="flex justify-between items-center pb-3 border-b border-stone-200 mb-4">
+        <h3 class="text-lg sm:text-xl font-black text-stone-800 flex items-center gap-2"><span>👥</span> 班級學生名冊管理與匯入</h3>
+        <button onclick="closeStudentModal()" class="text-stone-400 hover:text-stone-600 font-bold text-2xl">✕</button>
+      </div>
+
+      <div class="flex gap-2 border-b border-stone-200 pb-2 mb-4 text-xs sm:text-sm font-bold">
+        <button onclick="switchStudentTab('manual')" id="btnStudentTabManual" class="px-3.5 py-2 rounded-xl bg-valley-green text-white">✏️ 手動修改學生姓名</button>
+        <button onclick="switchStudentTab('batch')" id="btnStudentTabBatch" class="px-3.5 py-2 rounded-xl bg-stone-100 text-stone-600 hover:bg-stone-200">📋 批次貼上名冊匯入</button>
+      </div>
+
+      <div id="studentTabManual" class="flex-1 overflow-y-auto space-y-3 pr-2">
+        <div class="flex justify-between items-center">
+          <span class="text-xs sm:text-sm text-stone-600 font-bold">直接修改各座號學生名字，連線即時生效：</span>
+          <button onclick="addNewStudentRow()" class="text-xs sm:text-sm bg-emerald-50 text-emerald-800 font-black border border-emerald-300 px-3 py-1.5 rounded-xl hover:bg-emerald-100">➕ 新增一位學生</button>
+        </div>
+        <div id="studentListContainer" class="space-y-2"></div>
+      </div>
+
+      <div id="studentTabBatch" class="hidden flex-1 overflow-y-auto space-y-3 pr-2">
+        <p class="text-xs sm:text-sm text-stone-600 leading-relaxed font-bold">直接複製全班學生姓名貼在下方（一行一個姓名），系統將自動依序分配為 1 號、2 號...：</p>
+        <textarea id="batchStudentInput" rows="10" placeholder="王小明&#10;李小華&#10;張小美&#10;陳阿同..." class="w-full border border-stone-300 rounded-2xl p-3 text-sm sm:text-base focus:ring-2 focus:ring-valley-green focus:outline-none font-mono"></textarea>
+        <div class="flex justify-between items-center text-xs sm:text-sm">
+          <label class="flex items-center gap-1.5 font-bold text-stone-600"><input type="checkbox" id="overwriteRecordsCheck" class="rounded"> 保留現有得獎紀錄</label>
+          <button onclick="applyBatchStudents()" class="bg-valley-green hover:bg-emerald-700 text-white font-black px-5 py-2.5 rounded-xl shadow transition">🚀 確認批次更新全班名冊</button>
+        </div>
+      </div>
+
+      <div class="mt-4 pt-3 border-t border-stone-200 flex justify-end">
+        <button onclick="closeStudentModal()" class="bg-stone-200 hover:bg-stone-300 text-stone-700 text-xs sm:text-sm font-bold px-6 py-2.5 rounded-xl">完成關閉</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 🌟 開獎動畫卡：已移除手滑取消，全新增設「🎟️ 我想再抽一張！」 -->
+  <div id="drawResultModal" class="fixed inset-0 bg-stone-900/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+    <div class="bg-valley-sand border-4 border-valley-ochre rounded-3xl max-w-lg w-full p-6 sm:p-8 text-center shadow-2xl relative">
+      <div class="text-5xl mb-2">🎉</div>
+      <span id="modalStudentTag" class="inline-block bg-valley-green text-white font-black text-sm sm:text-base px-4 py-1.5 rounded-full mb-3 shadow-xs">
+        1號 學生
+      </span>
+      <h3 class="text-sm sm:text-base font-bold text-stone-600">恭喜抽出幸運摸彩券！</h3>
+      
+      <div class="my-5 bg-white/95 border-2 border-dashed border-valley-ochre rounded-2xl p-6 shadow-inner">
+        <span id="modalCategoryBadge" class="text-xs sm:text-sm text-valley-coral font-black block mb-2">【分類名稱】</span>
+        <div id="modalPrizeText" class="text-2xl sm:text-3xl font-black text-stone-800 leading-snug">
+          恭喜獲得五折優惠!
+        </div>
+
+        <div id="modalAnswerBox" class="mt-4 pt-3 border-t border-stone-200 hidden text-left space-y-2">
+          <div class="flex items-center gap-2">
+            <button onclick="toggleAnswerVisibility()" id="btnModalToggleAnswer" class="text-xs font-bold text-teal-800 bg-teal-50 border border-teal-200 px-3 py-1 rounded-lg flex items-center gap-1">
+              <span>💡</span> 查看參考解析與解答
+            </button>
+            <button onclick="solveLiveCurrentPrizeWithAi()" id="btnLiveSolveAi" class="hidden text-xs font-bold text-amber-800 bg-amber-50 border border-amber-300 px-3 py-1 rounded-lg flex items-center gap-1">
+              <span>🤖</span> 現場請 AI 算答案
+            </button>
+          </div>
+          <div id="modalAnswerDetail" class="hidden p-3 bg-amber-50/90 rounded-xl text-xs sm:text-sm text-stone-800 font-bold leading-relaxed border border-amber-200">
+            解答提示將在此顯示。
+          </div>
+        </div>
+      </div>
+
+      <!-- 操作按鈕列：收下獎券 vs 我想再抽一張 -->
+      <div class="flex gap-3 justify-center">
+        <button onclick="closeResultModal()" class="bg-valley-green hover:bg-emerald-700 text-white font-black px-7 py-3.5 rounded-2xl text-base sm:text-lg shadow-lg transition active:scale-95">
+          收下獎券 (好耶!)
+        </button>
+        <button onclick="drawAnotherOneFromModal()" class="bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-white font-black px-6 py-3.5 rounded-2xl text-base sm:text-lg shadow-lg transition active:scale-95 flex items-center gap-1.5">
+          <span>🎟️</span> 我想再抽一張！
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- JavaScript 核心程式碼 -->
+  <script>
+    // 🌟 請在此處填入您 Google Apps Script 部署獲得的網頁應用程式網址
+    const GAS_API_URL = "https://script.google.com/macros/s/AKfycbzswhpocR_v6vxCnKrtHiqqdnjxiGv_o97G4dZKcJECCZEtKbv4xwo-RDjukYq89OtCbQ/exec";
+
+    // 預設 8 大類題庫
+    const DEFAULT_PRESET_PRIZES = [
+      { category: "純折扣券（折數）", name: "恭喜!獲得一折優惠!", count: 1 },
+      { category: "純折扣券（折數）", name: "恭喜獲得二折優惠!", count: 1 },
+      { category: "純折扣券（折數）", name: "恭喜獲得三折優惠!", count: 1 },
+      { category: "純折扣券（折數）", name: "恭喜獲得四折優惠!", count: 1 },
+      { category: "純折扣券（折數）", name: "恭喜獲得五折優惠!", count: 1 },
+      { category: "純折扣券（折數）", name: "恭喜獲得五五折優惠!", count: 1 },
+      { category: "純折扣券（折數）", name: "恭喜獲得六折優惠!", count: 1 },
+      { category: "純折扣券（折數）", name: "恭喜獲得六五折優惠!", count: 1 },
+      { category: "純折扣券（折數）", name: "恭喜獲得七折優惠!", count: 1 },
+      { category: "純折扣券（折數）", name: "恭喜獲得七五折優惠!", count: 1 },
+      { category: "純折扣券（折數）", name: "恭喜獲得八折優惠!", count: 1 },
+      { category: "純折扣券（折數）", name: "恭喜獲得八五折優惠!", count: 1 },
+      { category: "純折扣券（折數）", name: "恭喜獲得九折優惠!", count: 1 },
+      { category: "英文百分比折扣券（% off）", name: "恭喜獲得10% off優惠!", count: 1 },
+      { category: "英文百分比折扣券（% off）", name: "恭喜獲得15% off優惠!", count: 1 },
+      { category: "英文百分比折扣券（% off）", name: "恭喜獲得20% off優惠!", count: 1 },
+      { category: "英文百分比折扣券（% off）", name: "恭喜獲得25% off優惠!", count: 1 },
+      { category: "英文百分比折扣券（% off）", name: "恭喜獲得30% off優惠!", count: 1 },
+      { category: "英文百分比折扣券（% off）", name: "恭喜獲得35% off優惠!", count: 1 },
+      { category: "英文百分比折扣券（% off）", name: "恭喜獲得40% off優惠!", count: 1 },
+      { category: "英文百分比折扣券（% off）", name: "恭喜獲得50% off優惠!", count: 1 },
+      { category: "英文百分比折扣券（% off）", name: "恭喜獲得55% off優惠!", count: 1 },
+      { category: "英文百分比折扣券（% off）", name: "恭喜獲得60% off優惠!", count: 1 },
+      { category: "英文百分比折扣券（% off）", name: "恭喜獲得65% off優惠!", count: 1 },
+      { category: "英文百分比折扣券（% off）", name: "恭喜獲得70% off優惠!", count: 1 },
+      { category: "英文百分比折扣券（% off）", name: "恭喜獲得75% off優惠!", count: 1 },
+      { category: "英文百分比折扣券（% off）", name: "恭喜獲得80% off優惠!", count: 1 },
+      { category: "英文百分比折扣券（% off）", name: "恭喜獲得90% off優惠!", count: 1 },
+      { category: "英文百分比折扣券（% off）", name: "恭喜獲得95% off優惠!", count: 1 },
+      { category: "成數折扣券", name: "限定優惠：持本券可折1成", count: 1 },
+      { category: "成數折扣券", name: "限定優惠：持本券可折2成", count: 1 },
+      { category: "成數折扣券", name: "限定優惠：持本券可折3成", count: 1 },
+      { category: "成數折扣券", name: "限定優惠：持本券可折4成", count: 1 },
+      { category: "成數折扣券", name: "限定優惠：持本券可折5成", count: 1 },
+      { category: "成數折扣券", name: "限定優惠：持本券可折6成", count: 1 },
+      { category: "成數折扣券", name: "限定優惠：持本券可折7成", count: 1 },
+      { category: "成數折扣券", name: "限定優惠：持本券可折8成", count: 1 },
+      { category: "成數折扣券", name: "限定優惠：持本券可折9成", count: 1 },
+      { category: "組合、預付與分享優惠券", name: "好友分享：同一天換兩次免睡卷，可享有第二次半價優惠", count: 1 },
+      { category: "組合、預付與分享優惠券", name: "攜伴參加：中獎者可指定一人，兩人皆可獲得指定日期免費換免睡一次", count: 1 },
+      { category: "組合、預付與分享優惠券", name: "買一送一：預付10點可兌換兩次免睡", count: 1 },
+      { category: "組合、預付與分享優惠券", name: "買二送一：預付40點可兌換3次作業減半", count: 1 },
+      { category: "組合、預付與分享優惠券", name: "買三送一：預付60點可兌換4次作業減半", count: 1 },
+      { category: "組合、預付與分享優惠券", name: "買三送二：預付30點可兌換五次免睡", count: 1 },
+      { category: "組合、預付與分享優惠券", name: "海陸雙拼：恭喜獲得二折及八折優惠! (兌換者不限定為同一人)", count: 1 },
+      { category: "組合、預付與分享優惠券", name: "海陸雙拼：恭喜獲得三折及七折優惠! (兌換者不限定為同一人)", count: 1 },
+      { category: "組合、預付與分享優惠券", name: "海陸雙拼：恭喜獲得四折及六折優惠! (兌換者不限定為同一人)", count: 1 },
+      { category: "組合、預付與分享優惠券", name: "海陸雙拼：恭喜獲得五折及五折優惠! (兌換者不限定為同一人)", count: 1 },
+      { category: "條件、時段與指定品項優惠券", name: "早鳥優惠：10:30前兌換作業減半，可享七五折優惠", count: 1 },
+      { category: "條件、時段與指定品項優惠券", name: "早鳥優惠：10:30前兌換免睡，可享七折優惠", count: 1 },
+      { category: "條件、時段與指定品項優惠券", name: "限定優惠：持本券獎品櫃全品項七五折", count: 1 },
+      { category: "條件、時段與指定品項優惠券", name: "限定優惠：持本券免睡/作業減半，以上兩項可擇一7折", count: 1 },
+      { category: "條件、時段與指定品項優惠券", name: "限定優惠：持本券免睡/作業減半，以上兩項可擇一75折", count: 1 },
+      { category: "條件、時段與指定品項優惠券", name: "限定優惠：持本券免睡/作業減半，以上兩項可擇一8折", count: 1 },
+      { category: "條件、時段與指定品項優惠券", name: "持本卷兌換免睡/作業減半，單項7折，兩項6.5折", count: 1 },
+      { category: "條件、時段與指定品項優惠券", name: "持本卷兌換免睡/作業減半，單項8折，兩項7折", count: 1 },
+      { category: "條件、時段與指定品項優惠券", name: "持本卷兌換免睡/作業減半，單項85折，兩項8折", count: 1 },
+      { category: "特殊功能與加碼券", name: "再抽1次", count: 1 },
+      { category: "特殊功能與加碼券", name: "再抽2次", count: 1 },
+      { category: "特殊功能與加碼券", name: "四捨五入獎：獎品可四捨五入到十位數", count: 1 },
+      { category: "特殊功能與加碼券", name: "四捨五入獎：獎品可四捨五入到百位數", count: 1 },
+      { category: "特殊功能與加碼券", name: "無條件捨去獎：獎品可無條件捨去到十位數", count: 1 },
+      { category: "特殊功能與加碼券", name: "無條件捨去獎：獎品可無條件捨去到百位數", count: 1 },
+      { category: "知識解謎題目券（社會/歷史/國語）", name: "俗話說:一府二鹿□艋舺 ◆持本卷可享□折優惠◆", count: 1, answer: "答案：三（一府二鹿三艋舺，享 3 折）" },
+      { category: "知識解謎題目券（社會/歷史/國語）", name: "◆持本卷可兌換◆「施世榜建立的水利設施中數字」的折扣", count: 1, answer: "答案：八（彰化八堡圳，享 8 折）" },
+      { category: "知識解謎題目券（社會/歷史/國語）", name: "◆持本卷可兌換◆「鴨母王本人名字中的數字」的折扣", count: 1, answer: "答案：一（鴨母王朱一貴，享 1 折）" },
+      { category: "知識解謎題目券（社會/歷史/國語）", name: "◆持本卷可兌換◆瑠公圳的諧音數字的折扣", count: 1, answer: "答案：六（瑠公諧音六，享 6 折）" },
+      { category: "知識解謎題目券（社會/歷史/國語）", name: "邱吉爾:人名，生卒年為西元1874-19□年，在第二次世界大戰中擔任英國首相。◆持本卷可享□折優惠◆", count: 1, answer: "答案：6（卒於1965年，享 6 折或 5 折）" },
+      { category: "知識解謎題目券（社會/歷史/國語）", name: "台灣早期俗語:十去□死三留一回頭。◆持本卷可享□折優惠◆", count: 1, answer: "答案：六（六死，享 6 折）" },
+      { category: "知識解謎題目券（社會/歷史/國語）", name: "清代臺灣有三大民變，其中歷時最久的事件持續了□年才被官府及地方人士平定。◆持本卷可享□折優惠◆", count: 1, answer: "答案：三 或 四（戴潮春事件約3~4年，享 3 折或 4 折）" },
+      { category: "知識解謎題目券（數學）", name: "1平方公尺換算成平方公分會多□個0 ? ◆持本卷可享□折優惠◆", count: 1, answer: "答案：4（1m² = 10000cm²，多了4個0，享 4 折）" },
+      { category: "知識解謎題目券（數學）", name: "◆持本卷可兌換◆ 45.8 X 1.5答案的個位數 的折扣", count: 1, answer: "答案：8（45.8 × 1.5 = 68.7，個位數是8，享 8 折）" },
+      { category: "知識解謎題目券（數學）", name: "當正方體的邊長由1變成2時，它的體積是原來的□倍 ◆持本卷可享□折優惠◆", count: 1, answer: "答案：8（2×2×2 = 8倍，享 8 折）" },
+      { category: "知識解謎題目券（數學）", name: "(24 )/36 = □/105 ◆持本卷可享□折優惠◆", count: 1, answer: "答案：70（24/36 = 2/3 = 70/105，享 7 折）" },
+      { category: "知識解謎題目券（數學）", name: "(165 )/315 = 44/□ ◆持本卷可享□折優惠◆", count: 1, answer: "答案：84（約分後11/21 = 44/84，享 8 折）" },
+      { category: "知識解謎題目券（數學）", name: "一本書有135頁，校長讀了全部的 5/9，請問他讀了□頁? ◆持本卷可享□折優惠◆", count: 1, answer: "答案：75（135 × 5/9 = 75頁，享 75 折）" },
+      { category: "知識解謎題目券（數學）", name: "57/380 = □％ ◆持本卷可享□折優惠◆", count: 1, answer: "答案：15（57/380 = 0.15 = 15%，享 15% off）" }
+    ];
+
+    let AppState = {
+      prizes: [],
+      students: [],
+      records: [],
+      backups: [],
+      lastDrawRecord: null,
+      dailyDrawLimit: 10,
+      lastDailyBackupDate: '',
+      soundEnabled: true,
+      fastMode: false,
+      showAnswers: true,
+      studentBonusDraws: {}
+    };
+
+    let isDrawing = false;
+    let currentManageSort = 'countDesc';
+    let currentOddsSort = 'oddsDesc';
+    let currentDrawnPrize = null;
+
+    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+    function playSound(type) {
+      if (!AppState.soundEnabled || !audioCtx) return;
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+
+      if (type === 'whoosh') {
+        const bufferSize = audioCtx.sampleRate * 0.4;
+        const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1;
+
+        const noise = audioCtx.createBufferSource();
+        noise.buffer = buffer;
+        const filter = audioCtx.createBiquadFilter();
+        filter.type = 'bandpass';
+        filter.frequency.setValueAtTime(350, audioCtx.currentTime);
+        filter.frequency.exponentialRampToValueAtTime(1400, audioCtx.currentTime + 0.35);
+
+        const gain = audioCtx.createGain();
+        gain.gain.setValueAtTime(0.35, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.38);
+
+        noise.connect(filter);
+        filter.connect(gain);
+        gain.connect(audioCtx.destination);
+        noise.start();
+      } else if (type === 'chime') {
+        const notes = [523.25, 659.25, 783.99, 1046.50];
+        notes.forEach((freq, idx) => {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, audioCtx.currentTime + idx * 0.08);
+
+          gain.gain.setValueAtTime(0.25, audioCtx.currentTime + idx * 0.08);
+          gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + idx * 0.08 + 0.45);
+
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(audioCtx.currentTime + idx * 0.08);
+          osc.stop(audioCtx.currentTime + idx * 0.08 + 0.5);
+        });
+      }
+    }
+
+    function getTodayString() {
+      const now = new Date();
+      return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      initDefaultStudents();
+      loadLocalCache();
+      renderAllViews();
+
+      syncFromBackend();
+      setInterval(syncFromBackend, 4000);
+
+      checkNight23Backup();
+      setInterval(checkNight23Backup, 60000);
+    });
+
+    function initDefaultStudents() {
+      AppState.students = [];
+      for (let i = 1; i <= 30; i++) {
+        AppState.students.push({ id: i, name: `${i}號 同學` });
+      }
+    }
+
+    function loadLocalCache() {
+      const cached = localStorage.getItem('valley_raffle_github_cache');
+      if (cached) {
+        try {
+          const p = JSON.parse(cached);
+          AppState.prizes = p.prizes || [];
+          if (p.students && p.students.length > 0) AppState.students = p.students;
+          AppState.records = p.records || [];
+          AppState.backups = p.backups || [];
+          AppState.lastDrawRecord = p.lastDrawRecord || null;
+          AppState.dailyDrawLimit = p.dailyDrawLimit || 10;
+          AppState.lastDailyBackupDate = p.lastDailyBackupDate || '';
+          AppState.soundEnabled = p.soundEnabled !== undefined ? p.soundEnabled : true;
+          AppState.fastMode = p.fastMode !== undefined ? p.fastMode : false;
+          AppState.showAnswers = p.showAnswers !== undefined ? p.showAnswers : true;
+          AppState.studentBonusDraws = p.studentBonusDraws || {};
+        } catch (e) {}
+      } else {
+        loadPresetPrizes(false);
+      }
+    }
+
+    async function syncFromBackend() {
+      if (!GAS_API_URL || GAS_API_URL.includes("請在此處填入")) {
+        updateSyncBadge('offline');
+        return;
+      }
+      try {
+        const res = await fetch(`${GAS_API_URL}?action=getData`);
+        const json = await res.json();
+        if (json.status === 'success' && json.data) {
+          const cloudData = json.data;
+          AppState.prizes = cloudData.prizes || [];
+          if (cloudData.students && cloudData.students.length > 0) AppState.students = cloudData.students;
+          AppState.records = cloudData.records || [];
+          AppState.backups = cloudData.backups || [];
+          AppState.lastDrawRecord = cloudData.lastDrawRecord || null;
+          AppState.dailyDrawLimit = cloudData.dailyDrawLimit || AppState.dailyDrawLimit;
+          AppState.lastDailyBackupDate = cloudData.lastDailyBackupDate || AppState.lastDailyBackupDate;
+          if (cloudData.soundEnabled !== undefined) AppState.soundEnabled = cloudData.soundEnabled;
+          if (cloudData.fastMode !== undefined) AppState.fastMode = cloudData.fastMode;
+          if (cloudData.showAnswers !== undefined) AppState.showAnswers = cloudData.showAnswers;
+          if (cloudData.studentBonusDraws) AppState.studentBonusDraws = cloudData.studentBonusDraws;
+
+          renderAllViews();
+          updateSyncBadge('online');
+        } else if (json.status === 'success' && !json.data) {
+          saveStateAndSync();
+          updateSyncBadge('online');
+        }
+      } catch (err) {
+        updateSyncBadge('error');
+      }
+    }
+
+    async function saveStateAndSync() {
+      const statePayload = {
+        prizes: AppState.prizes,
+        students: AppState.students,
+        records: AppState.records,
+        backups: AppState.backups.slice(-20),
+        lastDrawRecord: AppState.lastDrawRecord,
+        dailyDrawLimit: AppState.dailyDrawLimit,
+        lastDailyBackupDate: AppState.lastDailyBackupDate,
+        soundEnabled: AppState.soundEnabled,
+        fastMode: AppState.fastMode,
+        showAnswers: AppState.showAnswers,
+        studentBonusDraws: AppState.studentBonusDraws
+      };
+
+      localStorage.setItem('valley_raffle_github_cache', JSON.stringify(statePayload));
+      renderAllViews();
+
+      if (GAS_API_URL && !GAS_API_URL.includes("請在此處填入")) {
+        updateSyncBadge('syncing');
+        try {
+          await fetch(GAS_API_URL, {
+            method: 'POST',
+            mode: 'no-cors',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify(statePayload)
+          });
+          setTimeout(() => updateSyncBadge('online'), 600);
+        } catch (e) {
+          updateSyncBadge('error');
+        }
+      }
+    }
+
+    function updateSyncBadge(status) {
+      const el = document.getElementById('syncStatusBadge');
+      if (status === 'online') {
+        el.className = "inline-flex items-center px-3 py-1.5 rounded-full text-xs sm:text-sm font-bold bg-emerald-500 text-white shadow whitespace-nowrap";
+        el.innerHTML = "● 雲端連線同步中";
+      } else if (status === 'syncing') {
+        el.className = "inline-flex items-center px-3 py-1.5 rounded-full text-xs sm:text-sm font-bold bg-sky-500 text-white shadow whitespace-nowrap";
+        el.innerHTML = "⚡ 儲存中...";
+      } else if (status === 'error') {
+        el.className = "inline-flex items-center px-3 py-1.5 rounded-full text-xs sm:text-sm font-bold bg-rose-500 text-white shadow whitespace-nowrap";
+        el.innerHTML = "⚠️ 連線異常";
+      } else {
+        el.className = "inline-flex items-center px-3 py-1.5 rounded-full text-xs sm:text-sm font-bold bg-stone-500 text-white shadow whitespace-nowrap";
+        el.innerHTML = "● 本機離線模式";
+      }
+    }
+
+    // 呼叫後端 AI 自動解題
+    async function autoSolveWithAi() {
+      const qText = document.getElementById('newPrizeName').value.trim();
+      if (!qText) {
+        alert("請先在上方輸入題目內容！");
+        return;
+      }
+      const btn = document.getElementById('btnAutoSolveAi');
+      const ansInput = document.getElementById('newPrizeAnswer');
+      btn.innerHTML = `<span>⏳</span> AI 思考中...`;
+      btn.disabled = true;
+
+      try {
+        const res = await fetch(`${GAS_API_URL}?action=aiSolve&q=${encodeURIComponent(qText)}`);
+        const json = await res.json();
+        btn.innerHTML = `<span>✨</span> 請 AI 自動解題`;
+        btn.disabled = false;
+
+        if (json.status === 'success') {
+          ansInput.value = json.answer;
+          playSound('chime');
+        } else {
+          alert("AI 解題失敗：" + json.message);
+        }
+      } catch (err) {
+        btn.innerHTML = `<span>✨</span> 請 AI 自動解題`;
+        btn.disabled = false;
+        alert("呼叫後端連線失敗：" + err);
+      }
+    }
+
+    async function solveLiveCurrentPrizeWithAi() {
+      if (!currentDrawnPrize) return;
+      const btn = document.getElementById('btnLiveSolveAi');
+      const ansDetail = document.getElementById('modalAnswerDetail');
+      btn.innerHTML = `<span>⏳</span> AI 計算中...`;
+      btn.disabled = true;
+      ansDetail.classList.remove('hidden');
+      ansDetail.innerText = "🤖 風之谷 AI 正在為全班計算答案中，請稍候...";
+
+      try {
+        const res = await fetch(`${GAS_API_URL}?action=aiSolve&q=${encodeURIComponent(currentDrawnPrize.name)}`);
+        const json = await res.json();
+        btn.innerHTML = `<span>🤖</span> 現場請 AI 算答案`;
+        btn.disabled = false;
+
+        if (json.status === 'success') {
+          ansDetail.innerText = json.answer;
+          currentDrawnPrize.answer = json.answer;
+          saveStateAndSync();
+          playSound('chime');
+        } else {
+          ansDetail.innerText = "AI 計算失敗：" + json.message;
+        }
+      } catch (err) {
+        btn.innerHTML = `<span>🤖</span> 現場請 AI 算答案`;
+        btn.disabled = false;
+        ansDetail.innerText = "連線失敗：" + err;
+      }
+    }
+
+    // ==========================================
+    // 抽獎與「我想再抽一張」邏輯
+    // ==========================================
+    function getStudentTodayDrawCount(studentId) {
+      const today = getTodayString();
+      return AppState.records.filter(r => r.studentId === studentId && r.dateStr === today).length;
+    }
+
+    function getStudentEffectiveLimit(studentId) {
+      const bonus = AppState.studentBonusDraws[studentId] || 0;
+      return AppState.dailyDrawLimit + bonus;
+    }
+
+    function handleStudentChange() {
+      updateTodayLimitBadge();
+    }
+
+    function updateTodayLimitBadge() {
+      const select = document.getElementById('studentSelect');
+      if (!select.value) return;
+      const studentId = parseInt(select.value);
+      const drawnToday = getStudentTodayDrawCount(studentId);
+      const limit = getStudentEffectiveLimit(studentId);
+      const remain = Math.max(0, limit - drawnToday);
+
+      document.getElementById('todayCountSpan').innerText = `${drawnToday} / ${limit} 次`;
+      document.getElementById('remainCountSpan').innerText = `(剩餘 ${remain} 次)`;
+
+      const badge = document.getElementById('todayLimitTag');
+      const btn = document.getElementById('drawBtn');
+      const warning = document.getElementById('drawBtnWarning');
+
+      if (drawnToday >= limit) {
+        badge.className = "px-3.5 py-2 rounded-2xl text-xs sm:text-sm font-bold bg-rose-100 text-rose-800 border border-rose-200 flex items-center gap-1.5 whitespace-nowrap";
+        btn.disabled = true;
+        warning.classList.remove('hidden');
+      } else {
+        badge.className = "px-3.5 py-2 rounded-2xl text-xs sm:text-sm font-bold bg-emerald-100 text-emerald-800 border border-emerald-200 flex items-center gap-1.5 whitespace-nowrap";
+        btn.disabled = false;
+        warning.classList.add('hidden');
+      }
+    }
+
+    function performDraw() {
+      if (isDrawing) return;
+
+      const total = AppState.prizes.reduce((sum, p) => sum + (p.count > 0 ? p.count : 0), 0);
+      if (total <= 0) {
+        alert("🍃 摸彩箱中目前沒有摸彩券囉！請至管理頁面投入！");
+        return;
+      }
+
+      const studentId = parseInt(document.getElementById('studentSelect').value);
+      const student = AppState.students.find(s => s.id === studentId);
+      const drawnToday = getStudentTodayDrawCount(studentId);
+      const limit = getStudentEffectiveLimit(studentId);
+
+      if (drawnToday >= limit) {
+        alert(`⚠️【${student.name}】今日已抽滿上限 ${limit} 張囉！明天再來試試手氣吧！`);
+        return;
+      }
+
+      isDrawing = true;
+      const box = document.getElementById('raffleBoxElement');
+      const ticketSlip = document.getElementById('flyingTicketSlip');
+      const subtext = document.getElementById('boxSubtext');
+
+      if (AppState.fastMode) {
+        finalizeDraw(student);
+        return;
+      }
+
+      box.classList.add('box-shake');
+      subtext.innerText = "風精靈正在翻動摸彩箱中的彩券...";
+      playSound('whoosh');
+
+      setTimeout(() => {
+        ticketSlip.classList.remove('hidden');
+        ticketSlip.classList.add('ticket-pull-out');
+        playSound('whoosh');
+      }, 350);
+
+      setTimeout(() => {
+        finalizeDraw(student);
+      }, 1400);
+    }
+
+    function finalizeDraw(student) {
+      const box = document.getElementById('raffleBoxElement');
+      const ticketSlip = document.getElementById('flyingTicketSlip');
+      const subtext = document.getElementById('boxSubtext');
+
+      const prize = pickRandomTicket();
+      prize.count -= 1;
+      currentDrawnPrize = prize;
+
+      const now = new Date();
+      const record = {
+        id: 'rec_' + Date.now(),
+        studentId: student.id,
+        studentName: student.name,
+        prizeName: prize.name,
+        category: prize.category,
+        dateStr: getTodayString(),
+        timestamp: now.toLocaleString('zh-TW', { hour12: false })
+      };
+
+      AppState.records.unshift(record);
+      AppState.lastDrawRecord = record;
+
+      saveStateAndSync();
+
+      box.classList.remove('box-shake');
+      ticketSlip.classList.remove('ticket-pull-out');
+      ticketSlip.classList.add('hidden');
+      subtext.innerText = "摸彩完成！";
+      isDrawing = false;
+
+      playSound('chime');
+      showResultModal(student.name, prize);
+      updateTodayLimitBadge();
+    }
+
+    function pickRandomTicket() {
+      const pool = [];
+      AppState.prizes.forEach(p => {
+        for (let i = 0; i < p.count; i++) pool.push(p);
+      });
+      return pool[Math.floor(Math.random() * pool.length)];
+    }
+
+    // 🌟 全新「我想再抽一張！」邏輯
+    function drawAnotherOneFromModal() {
+      closeResultModal();
+      const studentId = parseInt(document.getElementById('studentSelect').value);
+      const drawnToday = getStudentTodayDrawCount(studentId);
+      const limit = getStudentEffectiveLimit(studentId);
+
+      if (drawnToday >= limit) {
+        alert("⚠️ 該生今日抽獎次數已達上限囉！");
+        return;
+      }
+      setTimeout(() => {
+        performDraw();
+      }, 200);
+    }
+
+    function undoLastDraw() {
+      if (!AppState.lastDrawRecord) {
+        alert("目前沒有前一次抽獎紀錄可以取消！");
+        return;
+      }
+      const rec = AppState.lastDrawRecord;
+      if (!confirm(`確定要取消【${rec.studentName}】抽得的【${rec.prizeName}】並將彩券放回摸彩箱嗎？`)) return;
+
+      const p = AppState.prizes.find(x => x.name === rec.prizeName && x.category === rec.category);
+      if (p) p.count += 1;
+      else AppState.prizes.push({ id: 'pz_' + Date.now(), category: rec.category, name: rec.prizeName, count: 1 });
+
+      AppState.records = AppState.records.filter(r => r.id !== rec.id);
+      AppState.lastDrawRecord = null;
+      saveStateAndSync();
+      updateTodayLimitBadge();
+      alert("✅ 已成功收回並放回摸彩箱！");
+    }
+
+    function clearBoxConfirm() {
+      if (confirm("確定要清空摸彩箱中所有的摸彩券嗎？")) {
+        AppState.prizes = [];
+        saveStateAndSync();
+        alert("摸彩箱已清空！");
+      }
+    }
+
+    function renderStudentsGrid() {
+      const grid = document.getElementById('studentsGrid');
+      grid.innerHTML = '';
+      const filter = (document.getElementById('recordFilterInput').value || '').trim().toLowerCase();
+      const today = getTodayString();
+
+      AppState.students.forEach(s => {
+        const studentRecords = AppState.records.filter(r => r.studentId === s.id);
+        const todayCount = studentRecords.filter(r => r.dateStr === today).length;
+        const effectiveLimit = getStudentEffectiveLimit(s.id);
+
+        if (filter) {
+          const matchStudent = s.name.toLowerCase().includes(filter);
+          const matchPrize = studentRecords.some(r => r.prizeName.toLowerCase().includes(filter));
+          if (!matchStudent && !matchPrize) return;
+        }
+
+        const card = document.createElement('div');
+        card.className = "bg-white border-2 border-stone-200 rounded-3xl p-5 shadow-sm hover:border-valley-sky hover:shadow-md transition";
+
+        let prizeListHtml = '';
+        if (studentRecords.length === 0) {
+          prizeListHtml = `<div class="text-stone-400 font-bold text-sm sm:text-base py-8 text-center italic">尚無任何獲獎紀錄</div>`;
+        } else {
+          prizeListHtml = studentRecords.map(r => {
+            const isToday = r.dateStr === today;
+            return `
+              <div class="bg-stone-50 border border-stone-200 rounded-2xl p-3.5 mb-2.5 flex items-start justify-between gap-3 shadow-2xs">
+                <div>
+                  <div class="flex items-center gap-2 mb-1.5">
+                    <span class="text-xs sm:text-sm font-black px-2.5 py-0.5 rounded-lg ${isToday ? 'bg-amber-100 text-amber-900 border border-amber-300' : 'bg-stone-200 text-stone-700'}">
+                      ${isToday ? '今日抽出 🌟' : r.dateStr.replace('_archived', '')}
+                    </span>
+                    <span class="text-xs sm:text-sm text-stone-500 font-bold">${r.category}</span>
+                  </div>
+                  <div class="text-sm sm:text-base font-black text-stone-800 leading-snug">${r.prizeName}</div>
+                </div>
+                <span class="text-xs text-stone-400 font-bold whitespace-nowrap mt-1">${r.timestamp.split(' ')[1] || ''}</span>
+              </div>
+            `;
+          }).join('');
+        }
+
+        card.innerHTML = `
+          <div class="flex justify-between items-center mb-4 pb-3 border-b border-stone-100">
+            <div class="flex items-center gap-2.5">
+              <span class="text-3xl">🌱</span>
+              <div>
+                <h4 class="font-black text-xl text-stone-800">${s.name}</h4>
+                <span class="text-xs sm:text-sm text-stone-500 font-bold">今日已抽：${todayCount} / ${effectiveLimit} 次</span>
+              </div>
+            </div>
+            <div class="text-right">
+              <span class="inline-block px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-black ${studentRecords.length > 0 ? 'bg-emerald-100 text-emerald-800 border border-emerald-300' : 'bg-stone-100 text-stone-500'}">
+                累積 ${studentRecords.length} 張獎券
+              </span>
+            </div>
+          </div>
+          <div class="max-h-64 overflow-y-auto pr-1">
+            ${prizeListHtml}
+          </div>
+        `;
+        grid.appendChild(card);
+      });
+    }
+
+    function setSortMode(mode) {
+      currentManageSort = mode;
+      ['countDesc', 'countAsc', 'category'].forEach(m => {
+        const b = document.getElementById('sortBtn-' + m);
+        if (m === mode) b.className = "px-3 py-1.5 rounded-xl border font-black transition bg-emerald-100 border-emerald-400 text-emerald-900 whitespace-nowrap";
+        else b.className = "px-3 py-1.5 rounded-xl border font-bold transition bg-stone-50 border-stone-300 text-stone-600 hover:bg-stone-100 whitespace-nowrap";
+      });
+      renderPrizesTable();
+    }
+
+    function renderPrizesTable() {
+      const tbody = document.getElementById('prizesTableBody');
+      tbody.innerHTML = '';
+      document.getElementById('manageTotalTypesBadge').innerText = `共 ${AppState.prizes.length} 種`;
+
+      let sorted = [...AppState.prizes];
+      if (currentManageSort === 'countDesc') sorted.sort((a, b) => b.count - a.count);
+      else if (currentManageSort === 'countAsc') sorted.sort((a, b) => a.count - b.count);
+      else if (currentManageSort === 'category') sorted.sort((a, b) => a.category.localeCompare(b.category, 'zh-TW'));
+
+      sorted.forEach(p => {
+        const tr = document.createElement('tr');
+        tr.className = "hover:bg-stone-50 transition";
+        tr.innerHTML = `
+          <td class="py-3 px-3">
+            <span class="text-xs sm:text-sm px-2.5 py-1 rounded-lg bg-stone-100 text-stone-700 font-bold">${p.category}</span>
+          </td>
+          <td class="py-3 px-3 font-black text-stone-800 text-sm sm:text-base">
+            <div>${p.name}</div>
+            ${p.answer ? `<div class="text-xs text-teal-700 font-bold mt-0.5">💡 解答：${p.answer}</div>` : ''}
+          </td>
+          <td class="py-3 px-3 text-center">
+            <input type="number" min="0" value="${p.count}" onchange="updatePrizeCount('${p.id}', this.value)" class="w-16 border border-stone-300 text-center rounded-xl py-1.5 font-black text-sm sm:text-base focus:outline-none focus:ring-1 focus:ring-valley-green">
+          </td>
+          <td class="py-3 px-3 text-center">
+            <button onclick="deletePrize('${p.id}')" class="text-rose-600 hover:text-rose-800 font-black text-xs sm:text-sm">刪除</button>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function setOddsSortMode(mode) {
+      currentOddsSort = mode;
+      ['oddsDesc', 'oddsAsc', 'category'].forEach(m => {
+        const b = document.getElementById('oddsSortBtn-' + m);
+        if (m === mode) b.className = "px-3 py-1.5 rounded-xl border font-black transition bg-emerald-100 border-emerald-400 text-emerald-900 whitespace-nowrap";
+        else b.className = "px-3 py-1.5 rounded-xl border font-bold transition bg-stone-50 border-stone-300 text-stone-600 hover:bg-stone-100 whitespace-nowrap";
+      });
+      renderOddsDashboard();
+    }
+
+    function renderOddsDashboard() {
+      const totalTickets = AppState.prizes.reduce((sum, p) => sum + (p.count > 0 ? p.count : 0), 0);
+      document.getElementById('oddsUniqueCount').innerText = `${AppState.prizes.filter(p => p.count > 0).length} 種`;
+      document.getElementById('oddsDrawnCount').innerText = `${AppState.records.length} 張`;
+
+      const catMap = {};
+      AppState.prizes.forEach(p => {
+        if (!catMap[p.category]) catMap[p.category] = 0;
+        catMap[p.category] += (p.count > 0 ? p.count : 0);
+      });
+
+      const catContainer = document.getElementById('categoryOddsList');
+      catContainer.innerHTML = '';
+      Object.keys(catMap).forEach(cat => {
+        const count = catMap[cat];
+        const pct = totalTickets > 0 ? ((count / totalTickets) * 100).toFixed(1) : 0;
+        const row = document.createElement('div');
+        row.innerHTML = `
+          <div class="flex justify-between text-xs sm:text-sm font-bold text-stone-700 mb-1.5">
+            <span>${cat}（${count}張）</span>
+            <span class="text-valley-green font-black">${pct}%</span>
+          </div>
+          <div class="w-full bg-stone-100 rounded-full h-3 overflow-hidden">
+            <div class="bg-valley-green h-3 rounded-full transition-all duration-500" style="width: ${pct}%"></div>
+          </div>
+        `;
+        catContainer.appendChild(row);
+      });
+
+      const tbody = document.getElementById('detailedOddsTableBody');
+      tbody.innerHTML = '';
+      let sorted = [...AppState.prizes];
+      if (currentOddsSort === 'oddsDesc') sorted.sort((a, b) => b.count - a.count);
+      else if (currentOddsSort === 'oddsAsc') sorted.sort((a, b) => a.count - b.count);
+      else if (currentOddsSort === 'category') sorted.sort((a, b) => a.category.localeCompare(b.category, 'zh-TW'));
+
+      sorted.forEach(p => {
+        const pct = totalTickets > 0 ? ((p.count / totalTickets) * 100).toFixed(2) : 0;
+        const tr = document.createElement('tr');
+        tr.className = "hover:bg-stone-50";
+        tr.innerHTML = `
+          <td class="py-3 px-3 text-xs sm:text-sm text-stone-500 font-bold">${p.category}</td>
+          <td class="py-3 px-3 text-sm sm:text-base font-black text-stone-800">${p.name}</td>
+          <td class="py-3 px-3 text-sm sm:text-base text-center font-bold">${p.count}</td>
+          <td class="py-3 px-3 text-sm sm:text-base text-center font-black ${p.count > 0 ? 'text-emerald-700' : 'text-stone-300'}">
+            ${p.count > 0 ? pct + '%' : '已抽完'}
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function handleAddNewPrize(e) {
+      e.preventDefault();
+      const cat = document.getElementById('newPrizeCategory').value;
+      const name = document.getElementById('newPrizeName').value.trim();
+      const count = parseInt(document.getElementById('newPrizeCount').value) || 1;
+      const answer = document.getElementById('newPrizeAnswer').value.trim();
+
+      if (!name) return;
+      const exist = AppState.prizes.find(p => p.name === name && p.category === cat);
+      if (exist) {
+        exist.count += count;
+        if (answer) exist.answer = answer;
+      } else {
+        AppState.prizes.push({ id: 'pz_' + Date.now(), category: cat, name: name, count: count, answer: answer });
+      }
+
+      document.getElementById('newPrizeName').value = '';
+      document.getElementById('newPrizeAnswer').value = '';
+      saveStateAndSync();
+      alert(`🎉 成功投入 ${count} 張【${name}】！`);
+    }
+
+    function updatePrizeCount(id, val) {
+      const n = parseInt(val);
+      const p = AppState.prizes.find(x => x.id === id);
+      if (p) {
+        p.count = isNaN(n) || n < 0 ? 0 : n;
+        saveStateAndSync();
+      }
+    }
+
+    function deletePrize(id) {
+      if (confirm("確定刪除此摸彩券嗎？")) {
+        AppState.prizes = AppState.prizes.filter(p => p.id !== id);
+        saveStateAndSync();
+      }
+    }
+
+    function loadPresetPrizes(showAlert = true) {
+      if (showAlert && !confirm("載入預設題庫會將 8 大類（70+ 種題庫獎項）加入摸彩箱。是否確認？")) return;
+      DEFAULT_PRESET_PRIZES.forEach(preset => {
+        const exist = AppState.prizes.find(p => p.name === preset.name && p.category === preset.category);
+        if (exist) exist.count += preset.count;
+        else {
+          AppState.prizes.push({
+            id: 'pz_' + Math.random().toString(36).substr(2, 9),
+            category: preset.category,
+            name: preset.name,
+            count: preset.count,
+            answer: preset.answer || ''
+          });
+        }
+      });
+      saveStateAndSync();
+      if (showAlert) alert("✨ 預設摸彩券已全數投入摸彩箱中！");
+    }
+
+    function openStudentModal() {
+      renderStudentEditList();
+      document.getElementById('studentModal').classList.remove('hidden');
+    }
+
+    function closeStudentModal() {
+      document.getElementById('studentModal').classList.add('hidden');
+      initStudentSelectDropdown();
+      renderStudentsGrid();
+    }
+
+    function switchStudentTab(tab) {
+      if (tab === 'manual') {
+        document.getElementById('studentTabManual').classList.remove('hidden');
+        document.getElementById('studentTabBatch').classList.add('hidden');
+        document.getElementById('btnStudentTabManual').className = "px-3.5 py-2 rounded-xl bg-valley-green text-white";
+        document.getElementById('btnStudentTabBatch').className = "px-3.5 py-2 rounded-xl bg-stone-100 text-stone-600 hover:bg-stone-200";
+      } else {
+        document.getElementById('studentTabManual').classList.add('hidden');
+        document.getElementById('studentTabBatch').classList.remove('hidden');
+        document.getElementById('btnStudentTabBatch').className = "px-3.5 py-2 rounded-xl bg-valley-green text-white";
+        document.getElementById('btnStudentTabManual').className = "px-3.5 py-2 rounded-xl bg-stone-100 text-stone-600 hover:bg-stone-200";
+      }
+    }
+
+    function renderStudentEditList() {
+      const container = document.getElementById('studentListContainer');
+      container.innerHTML = '';
+      AppState.students.forEach((s) => {
+        const row = document.createElement('div');
+        row.className = "flex items-center gap-3 bg-stone-50 p-2.5 rounded-xl border border-stone-200 text-sm sm:text-base";
+        row.innerHTML = `
+          <span class="font-black text-stone-600 w-14 text-center">${s.id} 號</span>
+          <input type="text" value="${s.name}" onchange="updateSingleStudentName(${s.id}, this.value)" class="flex-1 border border-stone-300 rounded-xl px-3 py-1.5 font-black text-stone-800 focus:outline-none focus:ring-2 focus:ring-valley-green">
+          <button onclick="removeStudentRow(${s.id})" class="text-rose-600 hover:text-rose-800 text-xs sm:text-sm font-black px-2 py-1">刪除</button>
+        `;
+        container.appendChild(row);
+      });
+    }
+
+    function updateSingleStudentName(id, newName) {
+      const s = AppState.students.find(x => x.id === id);
+      if (s && newName.trim()) {
+        s.name = newName.trim();
+        AppState.records.forEach(r => {
+          if (r.studentId === id) r.studentName = s.name;
+        });
+        saveStateAndSync();
+      }
+    }
+
+    function addNewStudentRow() {
+      const nextId = AppState.students.length > 0 ? Math.max(...AppState.students.map(x => x.id)) + 1 : 1;
+      AppState.students.push({ id: nextId, name: `${nextId}號 新同學` });
+      saveStateAndSync();
+      renderStudentEditList();
+    }
+
+    function removeStudentRow(id) {
+      if (confirm(`確定要刪除座號 ${id} 的學生嗎？`)) {
+        AppState.students = AppState.students.filter(x => x.id !== id);
+        saveStateAndSync();
+        renderStudentEditList();
+      }
+    }
+
+    function applyBatchStudents() {
+      const rawText = document.getElementById('batchStudentInput').value.trim();
+      if (!rawText) { alert("請先貼上學生名單！"); return; }
+      const lines = rawText.split('\n').map(l => l.trim()).filter(l => l.length > 0);
+      if (lines.length === 0) return;
+      if (!confirm(`偵測到 ${lines.length} 位學生名單，是否確認覆蓋現有名單？`)) return;
+
+      const newStudents = [];
+      lines.forEach((line, idx) => {
+        const cleanName = line.replace(/^[0-9]+[\.、\s\-\:]+/, '').trim();
+        newStudents.push({ id: idx + 1, name: cleanName || `${idx + 1}號 同學` });
+      });
+
+      AppState.students = newStudents;
+      const keepRecords = document.getElementById('overwriteRecordsCheck').checked;
+      if (!keepRecords) {
+        AppState.records = [];
+        AppState.lastDrawRecord = null;
+      }
+
+      saveStateAndSync();
+      document.getElementById('batchStudentInput').value = '';
+      switchStudentTab('manual');
+      renderStudentEditList();
+      alert(`🎉 成功匯入 ${newStudents.length} 位學生名冊！`);
+    }
+
+    function checkNight23Backup() {
+      const now = new Date();
+      const today = getTodayString();
+      if (now.getHours() >= 23 && AppState.lastDailyBackupDate !== today) {
+        AppState.lastDailyBackupDate = today;
+        AppState.backups.unshift({
+          id: 'bk_night_' + Date.now(),
+          note: `🌙 每日 23:00 定時自動備份 (${today})`,
+          timestamp: new Date().toLocaleString('zh-TW', { hour12: false }),
+          state: JSON.stringify(AppState)
+        });
+        saveStateAndSync();
+      }
+    }
+
+    function manualBackup() {
+      const note = prompt("請輸入備份說明：", `手動備份 - ${new Date().toLocaleTimeString()}`);
+      if (note !== null) {
+        AppState.backups.unshift({
+          id: 'bk_' + Date.now(),
+          note: note || "手動備份",
+          timestamp: new Date().toLocaleString('zh-TW', { hour12: false }),
+          state: JSON.stringify(AppState)
+        });
+        saveStateAndSync();
+        renderSettingsBackupList();
+        alert("💾 手動備份完成！");
+      }
+    }
+
+    function restoreFromSnapshot(id) {
+      const b = AppState.backups.find(x => x.id === id);
+      if (!b) return;
+      if (confirm(`確定要還原到【${b.note}】嗎？`)) {
+        try {
+          const s = JSON.parse(b.state);
+          AppState.prizes = s.prizes || [];
+          if (s.students) AppState.students = s.students;
+          AppState.records = s.records || [];
+          AppState.lastDrawRecord = s.lastDrawRecord || null;
+          AppState.dailyDrawLimit = s.dailyDrawLimit || 10;
+          AppState.studentBonusDraws = s.studentBonusDraws || {};
+          saveStateAndSync();
+          renderSettingsBackupList();
+          alert("✅ 已成功還原！");
+        } catch (e) {
+          alert("還原失敗！");
+        }
+      }
+    }
+
+    function openSettingsModal() {
+      initSettingsStudentDropdown();
+      updateSettingsStudentInfo();
+      renderSettingsBackupList();
+      updateExperienceUI();
+      document.getElementById('setGlobalDailyLimitText').innerText = AppState.dailyDrawLimit;
+      document.getElementById('settingsDailyLimitInput').value = AppState.dailyDrawLimit;
+      document.getElementById('settingsModal').classList.remove('hidden');
+    }
+
+    function openSettingsModalTab(tabName) {
+      openSettingsModal();
+      switchSettingsTab(tabName);
+    }
+
+    function closeSettingsModal() {
+      document.getElementById('settingsModal').classList.add('hidden');
+      renderAllViews();
+    }
+
+    function switchSettingsTab(tab) {
+      ['student', 'experience', 'backup'].forEach(t => {
+        document.getElementById(`settingsTab-${t}`).classList.add('hidden');
+        document.getElementById(`btnSettingTab-${t}`).className = "px-4 py-2 rounded-xl bg-stone-100 text-stone-600 hover:bg-stone-200 whitespace-nowrap";
+      });
+      document.getElementById(`settingsTab-${tab}`).classList.remove('hidden');
+      document.getElementById(`btnSettingTab-${tab}`).className = "px-4 py-2 rounded-xl bg-valley-green text-white whitespace-nowrap";
+    }
+
+    function initSettingsStudentDropdown() {
+      const sel = document.getElementById('settingsStudentSelect');
+      sel.innerHTML = '';
+      AppState.students.forEach(s => {
+        const opt = document.createElement('option');
+        opt.value = s.id;
+        opt.innerText = `👦 ${s.name}`;
+        sel.appendChild(opt);
+      });
+    }
+
+    function updateSettingsStudentInfo() {
+      const sel = document.getElementById('settingsStudentSelect');
+      if (!sel.value) return;
+      const sId = parseInt(sel.value);
+      const drawnToday = getStudentTodayDrawCount(sId);
+      const totalWon = AppState.records.filter(r => r.studentId === sId).length;
+
+      document.getElementById('setStuTodayCount').innerText = drawnToday;
+      document.getElementById('setStuTotalCount').innerText = totalWon;
+    }
+
+    function resetSingleStudentTodayCount() {
+      const sId = parseInt(document.getElementById('settingsStudentSelect').value);
+      const student = AppState.students.find(s => s.id === sId);
+      const today = getTodayString();
+      const count = AppState.records.filter(r => r.studentId === sId && r.dateStr === today).length;
+
+      if (!confirm(`確定要將【${student.name}】今日已抽的 ${count} 次歸零嗎？\n（已抽得獎項完整保留，今天可重新抽滿 ${AppState.dailyDrawLimit} 次）`)) return;
+
+      AppState.records.forEach(r => {
+        if (r.studentId === sId && r.dateStr === today) r.dateStr = `${today}_archived`;
+      });
+      if (AppState.studentBonusDraws[sId]) delete AppState.studentBonusDraws[sId];
+
+      saveStateAndSync();
+      updateSettingsStudentInfo();
+      alert(`✅ 已成功重置！【${student.name}】今日次數已歸零！`);
+    }
+
+    function addBonusDrawToSingleStudent() {
+      const sId = parseInt(document.getElementById('settingsStudentSelect').value);
+      const student = AppState.students.find(s => s.id === sId);
+      AppState.studentBonusDraws[sId] = (AppState.studentBonusDraws[sId] || 0) + 2;
+      saveStateAndSync();
+      updateSettingsStudentInfo();
+      alert(`🎉 已成功為【${student.name}】增加 +2 次今日抽取額度！`);
+    }
+
+    function clearSingleStudentRecords() {
+      const sId = parseInt(document.getElementById('settingsStudentSelect').value);
+      const student = AppState.students.find(s => s.id === sId);
+      const totalCount = AppState.records.filter(r => r.studentId === sId).length;
+
+      if (totalCount === 0) { alert(`【${student.name}】目前沒有任何紀錄！`); return; }
+      if (!confirm(`⚠️ 確定要清空【${student.name}】所有的 ${totalCount} 筆得獎紀錄嗎？`)) return;
+
+      AppState.records = AppState.records.filter(r => r.studentId !== sId);
+      if (AppState.lastDrawRecord && AppState.lastDrawRecord.studentId === sId) AppState.lastDrawRecord = null;
+      if (AppState.studentBonusDraws[sId]) delete AppState.studentBonusDraws[sId];
+
+      saveStateAndSync();
+      updateSettingsStudentInfo();
+      alert(`🗑️ 已成功清空【${student.name}】的所有得獎紀錄！`);
+    }
+
+    function resetAllStudentsTodayCount() {
+      const today = getTodayString();
+      if (!confirm("確定要將【全班同學】今日的抽獎次數全數回滿歸零嗎？")) return;
+      AppState.records.forEach(r => {
+        if (r.dateStr === today) r.dateStr = `${today}_archived`;
+      });
+      AppState.studentBonusDraws = {};
+      saveStateAndSync();
+      updateSettingsStudentInfo();
+      alert("⚡ 全班今日抽獎次數已全數回滿！");
+    }
+
+    function saveGlobalDailyLimitFromSettings() {
+      const num = parseInt(document.getElementById('settingsDailyLimitInput').value);
+      if (isNaN(num) || num < 1) return;
+      AppState.dailyDrawLimit = num;
+      saveStateAndSync();
+      document.getElementById('setGlobalDailyLimitText').innerText = num;
+      alert(`🎯 已將每日每生抽獎上限更新為 ${num} 張！`);
+    }
+
+    function toggleSoundSetting() {
+      AppState.soundEnabled = !AppState.soundEnabled;
+      saveStateAndSync();
+      updateExperienceUI();
+    }
+
+    function toggleSpeedMode() {
+      AppState.fastMode = !AppState.fastMode;
+      saveStateAndSync();
+      updateExperienceUI();
+    }
+
+    function toggleAnswerHint() {
+      AppState.showAnswers = !AppState.showAnswers;
+      saveStateAndSync();
+      updateExperienceUI();
+    }
+
+    function updateExperienceUI() {
+      const btnSound = document.getElementById('btnToggleSound');
+      const soundIcon = document.getElementById('soundIconSpan');
+      if (AppState.soundEnabled) {
+        btnSound.className = "px-5 py-2 rounded-xl font-black text-xs sm:text-sm transition bg-emerald-600 text-white shadow-xs";
+        btnSound.innerText = "開啟中 (ON)";
+        soundIcon.innerText = "🔊";
+      } else {
+        btnSound.className = "px-5 py-2 rounded-xl font-black text-xs sm:text-sm transition bg-stone-300 text-stone-700";
+        btnSound.innerText = "已靜音 (OFF)";
+        soundIcon.innerText = "🔇";
+      }
+
+      const btnSpeed = document.getElementById('btnToggleSpeed');
+      if (AppState.fastMode) {
+        btnSpeed.className = "px-5 py-2 rounded-xl font-black text-xs sm:text-sm transition bg-amber-500 text-stone-900 shadow-xs";
+        btnSpeed.innerText = "⚡ 極速快抽模式";
+      } else {
+        btnSpeed.className = "px-5 py-2 rounded-xl font-black text-xs sm:text-sm transition bg-valley-green text-white";
+        btnSpeed.innerText = "風之谷沉浸模式 🍃";
+      }
+
+      const btnAns = document.getElementById('btnToggleAnswerHint');
+      if (AppState.showAnswers) {
+        btnAns.className = "px-5 py-2 rounded-xl font-black text-xs sm:text-sm transition bg-emerald-600 text-white shadow-xs";
+        btnAns.innerText = "顯示解答提示 (ON)";
+      } else {
+        btnAns.className = "px-5 py-2 rounded-xl font-black text-xs sm:text-sm transition bg-stone-300 text-stone-700";
+        btnAns.innerText = "隱藏解答提示 (OFF)";
+      }
+    }
+
+    function renderSettingsBackupList() {
+      const container = document.getElementById('settingsBackupList');
+      container.innerHTML = '';
+      if (AppState.backups.length === 0) {
+        container.innerHTML = `<div class="text-stone-400 font-bold text-center py-4 text-xs">尚無備份存檔</div>`;
+        return;
+      }
+      AppState.backups.forEach(b => {
+        const item = document.createElement('div');
+        item.className = "flex justify-between items-center bg-white p-2.5 rounded-xl border border-stone-200 text-xs sm:text-sm";
+        item.innerHTML = `
+          <div>
+            <div class="font-black text-stone-800">${b.note}</div>
+            <div class="text-stone-400 text-xs">${b.timestamp}</div>
+          </div>
+          <button onclick="restoreFromSnapshot('${b.id}')" class="bg-sky-600 hover:bg-sky-700 text-white font-black px-3 py-1 rounded-lg text-xs transition shadow-2xs">
+            還原
+          </button>
+        `;
+        container.appendChild(item);
+      });
+    }
+
+    function resetFactoryConfirm() {
+      if (confirm("⚠️ 確定要出廠重設摸彩機嗎？這會重新載入 70+ 種題庫獎券，並清空目前得獎紀錄！")) {
+        AppState.records = [];
+        AppState.prizes = [];
+        loadPresetPrizes(false);
+        AppState.studentBonusDraws = {};
+        saveStateAndSync();
+        closeSettingsModal();
+        alert("✨ 摸彩機已原廠重設完成！");
+      }
+    }
+
+    function renderAllViews() {
+      const total = AppState.prizes.reduce((sum, p) => sum + (p.count > 0 ? p.count : 0), 0);
+      document.getElementById('totalTicketsCount').innerText = total;
+      document.getElementById('oddsTotalCount').innerText = total;
+      document.getElementById('windowTicketCountText').innerText = `${total} 張彩券搖曳中`;
+
+      initStudentSelectDropdown();
+      updateTodayLimitBadge();
+      renderStudentsGrid();
+      renderPrizesTable();
+      renderOddsDashboard();
+      renderLastDrawCard();
+    }
+
+    function initStudentSelectDropdown() {
+      const sel = document.getElementById('studentSelect');
+      const curVal = sel.value;
+      sel.innerHTML = '';
+      AppState.students.forEach(s => {
+        const opt = document.createElement('option');
+        opt.value = s.id;
+        opt.innerText = `👦 ${s.name}`;
+        if (String(s.id) === String(curVal)) opt.selected = true;
+        sel.appendChild(opt);
+      });
+    }
+
+    function renderLastDrawCard() {
+      const card = document.getElementById('lastDrawResultCard');
+      if (AppState.lastDrawRecord) {
+        card.classList.remove('hidden');
+        document.getElementById('lastDrawTitle').innerText = `${AppState.lastDrawRecord.studentName} 抽中：${AppState.lastDrawRecord.prizeName}`;
+        document.getElementById('lastDrawCategory').innerText = `分類：${AppState.lastDrawRecord.category}（${AppState.lastDrawRecord.timestamp}）`;
+      } else {
+        card.classList.add('hidden');
+      }
+    }
+
+    function showResultModal(studentName, prize) {
+      document.getElementById('modalStudentTag').innerText = `✨ ${studentName}`;
+      document.getElementById('modalCategoryBadge').innerText = `【${prize.category}】`;
+      document.getElementById('modalPrizeText').innerText = prize.name;
+
+      const ansBox = document.getElementById('modalAnswerBox');
+      const ansDetail = document.getElementById('modalAnswerDetail');
+      const btnToggle = document.getElementById('btnModalToggleAnswer');
+      const btnLive = document.getElementById('btnLiveSolveAi');
+      ansDetail.classList.add('hidden');
+
+      const presetMatch = DEFAULT_PRESET_PRIZES.find(p => p.name === prize.name);
+      const hasAnswer = prize.answer || (presetMatch && presetMatch.answer);
+
+      if (AppState.showAnswers) {
+        ansBox.classList.remove('hidden');
+        if (hasAnswer) {
+          btnToggle.classList.remove('hidden');
+          btnLive.classList.add('hidden');
+          ansDetail.innerText = prize.answer || presetMatch.answer;
+        } else {
+          btnToggle.classList.add('hidden');
+          btnLive.classList.remove('hidden');
+          ansDetail.innerText = "此題目尚未設定答案，可點擊上方按鈕現場請 AI 計算！";
+        }
+      } else {
+        ansBox.classList.add('hidden');
+      }
+
+      document.getElementById('drawResultModal').classList.remove('hidden');
+    }
+
+    function toggleAnswerVisibility() {
+      document.getElementById('modalAnswerDetail').classList.toggle('hidden');
+    }
+
+    function closeResultModal() {
+      document.getElementById('drawResultModal').classList.add('hidden');
+    }
+
+    function switchTab(tabId) {
+      ['drawTab', 'recordsTab', 'manageTab', 'oddsTab'].forEach(id => {
+        document.getElementById(id).classList.add('hidden');
+        const btn = document.getElementById('tabBtn-' + id);
+        btn.classList.remove('border-white', 'text-white');
+        btn.classList.add('border-transparent', 'text-valley-leaf');
+      });
+
+      document.getElementById(tabId).classList.remove('hidden');
+      const activeBtn = document.getElementById('tabBtn-' + tabId);
+      activeBtn.classList.remove('border-transparent', 'text-valley-leaf');
+      activeBtn.classList.add('border-white', 'text-white');
+
+      if (tabId === 'oddsTab') renderOddsDashboard();
+      if (tabId === 'recordsTab') renderStudentsGrid();
+    }
+
+    function exportRecordsToCSV() {
+      if (AppState.records.length === 0) {
+        alert("尚無抽獎紀錄可匯出！");
+        return;
+      }
+      let csv = "座號,姓名,抽中摸彩券,類別,日期,時間\n";
+      AppState.records.forEach(r => {
+        csv += `"${r.studentId}","${r.studentName}","${r.prizeName.replace(/"/g, '""')}","${r.category}","${r.dateStr.replace('_archived', '')}","${r.timestamp}"\n`;
+      });
+      const blob = new Blob(["\uFEFF" + csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `風之谷摸彩機獲獎名冊_${getTodayString()}.csv`;
+      a.click();
+    }
+  </script>
+</body>
+</html>
