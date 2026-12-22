@@ -742,6 +742,9 @@
       }
     }
 
+    // 🌟 安全防護標記：在尚未成功從 Google 雲端抓取資料前，嚴禁任何覆蓋存檔！
+    let hasSyncedFromCloud = false;
+
     function loadLocalCache() {
       const cached = localStorage.getItem('valley_raffle_github_cache');
       if (cached) {
@@ -759,9 +762,8 @@
           AppState.showAnswers = p.showAnswers !== undefined ? p.showAnswers : true;
           AppState.studentBonusDraws = p.studentBonusDraws || {};
         } catch (e) {}
-      } else {
-        loadPresetPrizes(false);
       }
+      // ⚠️ 關鍵修復：新手機快取為空時，絕對不可以自動呼叫 loadPresetPrizes() 或存檔！
     }
 
     async function syncFromBackend() {
@@ -772,24 +774,32 @@
       try {
         const res = await fetch(`${GAS_API_URL}?action=getData`);
         const json = await res.json();
-        if (json.status === 'success' && json.data) {
-          const cloudData = json.data;
-          AppState.prizes = cloudData.prizes || [];
-          if (cloudData.students && cloudData.students.length > 0) AppState.students = cloudData.students;
-          AppState.records = cloudData.records || [];
-          AppState.backups = cloudData.backups || [];
-          AppState.lastDrawRecord = cloudData.lastDrawRecord || null;
-          AppState.dailyDrawLimit = cloudData.dailyDrawLimit || AppState.dailyDrawLimit;
-          AppState.lastDailyBackupDate = cloudData.lastDailyBackupDate || AppState.lastDailyBackupDate;
-          if (cloudData.soundEnabled !== undefined) AppState.soundEnabled = cloudData.soundEnabled;
-          if (cloudData.fastMode !== undefined) AppState.fastMode = cloudData.fastMode;
-          if (cloudData.showAnswers !== undefined) AppState.showAnswers = cloudData.showAnswers;
-          if (cloudData.studentBonusDraws) AppState.studentBonusDraws = cloudData.studentBonusDraws;
+        
+        if (json.status === 'success') {
+          hasSyncedFromCloud = true; // 雲端連線成功，解除防護鎖
 
-          renderAllViews();
-          updateSyncBadge('online');
-        } else if (json.status === 'success' && !json.data) {
-          saveStateAndSync();
+          if (json.data && json.data.prizes && json.data.prizes.length > 0) {
+            // 雲端有最新進度，以雲端資料庫為最高準則！
+            const cloudData = json.data;
+            AppState.prizes = cloudData.prizes || [];
+            if (cloudData.students && cloudData.students.length > 0) AppState.students = cloudData.students;
+            AppState.records = cloudData.records || [];
+            AppState.backups = cloudData.backups || [];
+            AppState.lastDrawRecord = cloudData.lastDrawRecord || null;
+            AppState.dailyDrawLimit = cloudData.dailyDrawLimit || AppState.dailyDrawLimit;
+            AppState.lastDailyBackupDate = cloudData.lastDailyBackupDate || AppState.lastDailyBackupDate;
+            if (cloudData.soundEnabled !== undefined) AppState.soundEnabled = cloudData.soundEnabled;
+            if (cloudData.fastMode !== undefined) AppState.fastMode = cloudData.fastMode;
+            if (cloudData.showAnswers !== undefined) AppState.showAnswers = cloudData.showAnswers;
+            if (cloudData.studentBonusDraws) AppState.studentBonusDraws = cloudData.studentBonusDraws;
+
+            // 儲存到本機快取
+            localStorage.setItem('valley_raffle_github_cache', JSON.stringify(AppState));
+            renderAllViews();
+          } else if (!json.data && AppState.prizes.length === 0) {
+            // 雲端跟本機全空時，才由第一台設備初始化預設券
+            loadPresetPrizes(false);
+          }
           updateSyncBadge('online');
         }
       } catch (err) {
@@ -798,6 +808,11 @@
     }
 
     async function saveStateAndSync() {
+      // ⚠️ 安全防護鎖：如果這台設備還沒讀取過雲端，不准回傳覆蓋雲端！
+      if (!hasSyncedFromCloud) {
+        return;
+      }
+
       const statePayload = {
         prizes: AppState.prizes,
         students: AppState.students,
